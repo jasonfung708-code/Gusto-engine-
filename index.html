@@ -1,0 +1,3071 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GUSTO CATERING · Cost & Quotation Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cinzel & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Vue 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <!-- html2pdf.js for 1-click PDF file download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Cinzel', 'serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            gusto: {
+              gold: '#D4AF37',
+              goldLight: '#F5E7B2',
+              goldDark: '#9E7B12',
+              bg: '#0B0B0E',
+              surface: '#141418',
+              elevated: '#1C1C22',
+              border: '#27272F',
+              input: '#18181D'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B0B0E; }
+    ::-webkit-scrollbar-thumb { background: #2E2E38; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #D4AF37; }
+
+    .gold-ring {
+      box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.28), 0 12px 32px -10px rgba(0, 0, 0, 0.75);
+    }
+    .gold-glow-strong {
+      box-shadow: 0 0 35px -8px rgba(212, 175, 55, 0.25);
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] { -moz-appearance: textfield; }
+
+    /* Editable A4 Sheet Indicator */
+    .a4-sheet.is-editable {
+      outline: 2px dashed #D4AF37;
+      outline-offset: 4px;
+    }
+    .a4-sheet.is-editable [contenteditable="true"]:hover {
+      background-color: rgba(212, 175, 55, 0.08);
+      border-radius: 4px;
+    }
+    .a4-sheet [contenteditable="true"]:focus {
+      outline: 1px solid #D4AF37;
+      background-color: rgba(212, 175, 55, 0.12);
+      border-radius: 4px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      header, .no-print { display: none !important; }
+      #app { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .a4-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        outline: none !important;
+        border-radius: 0 !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+        min-height: 100vh !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        padding: 28px 36px !important;
+      }
+      .a4-sheet:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gusto-bg text-neutral-100 font-sans min-h-screen pb-24 selection:bg-gusto-gold selection:text-black">
+
+<div id="app" class="max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="no-print bg-gusto-surface/95 backdrop-blur-md border border-gusto-border rounded-2xl p-4 sm:p-5 mb-6 gold-ring sticky top-3 z-40">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center space-x-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-neutral-900 to-black border border-gusto-gold/50 flex flex-col items-center justify-center shadow-inner">
+          <span class="font-serif font-black text-gusto-gold text-lg leading-none">G</span>
+          <span class="text-[7px] text-gusto-goldLight tracking-[0.22em] font-bold mt-0.5">STUDIO</span>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="font-serif text-lg sm:text-xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-gusto-goldLight via-gusto-gold to-gusto-goldDark">
+              GUSTO CATERING
+            </h1>
+            <span class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-gusto-gold/15 text-gusto-gold border border-gusto-gold/30 font-semibold">
+              PRO v2
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-0.5">
+            <p class="text-[11px] text-neutral-400">
+              {{ t('宴會成本精算與官方 Word 報價系統', 'Event Costing & Official Word Quotation Engine') }}
+            </p>
+            <button
+              @click="currentTab = 'history'"
+              :class="cloudRoomId ? 'bg-emerald-950/80 text-emerald-400 border-emerald-700/50' : 'bg-neutral-900 text-neutral-400 border-neutral-700'"
+              class="text-[10px] px-2 py-0.5 rounded-full border font-mono flex items-center space-x-1 hover:border-gusto-gold transition-colors">
+              <span>{{ isSyncing ? '🔄' : (cloudRoomId ? '☁️ 已連線跨裝置同步' : '📱 僅本機儲存 (點此設定跨手機同步)') }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary View Switcher Pills -->
+      <nav class="flex items-center bg-gusto-bg p-1 rounded-xl border border-gusto-border order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-start">
+        <button
+          @click="currentTab = 'calculator'"
+          :class="currentTab === 'calculator' ? 'bg-gusto-gold text-black font-bold shadow' : 'text-neutral-400 hover:text-white'"
+          class="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs transition-all flex items-center justify-center space-x-1.5">
+          <span>🧮</span>
+          <span>{{ t('成本與計算', 'Cost Studio') }}</span>
+        </button>
+        <button
+          @click="currentTab = 'quote'"
+          :class="currentTab === 'quote' ? 'bg-gusto-gold text-black font-bold shadow' : 'text-neutral-400 hover:text-white'"
+          class="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs transition-all flex items-center justify-center space-x-1.5">
+          <span>📄</span>
+          <span>{{ t('報價單', 'Quotation') }}</span>
+        </button>
+        <button
+          @click="openInvoiceTab"
+          :class="currentTab === 'invoice' ? 'bg-gusto-gold text-black font-bold shadow' : 'text-neutral-400 hover:text-white'"
+          class="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs transition-all flex items-center justify-center space-x-1.5">
+          <span>🧾</span>
+          <span>{{ t('自動 Invoice', 'Invoice') }}</span>
+        </button>
+        <button
+          @click="currentTab = 'history'"
+          :class="currentTab === 'history' ? 'bg-gusto-gold text-black font-bold shadow' : 'text-neutral-400 hover:text-white'"
+          class="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs transition-all flex items-center justify-center space-x-1.5">
+          <span>🗂️</span>
+          <span>{{ t('歷史紀錄', 'Archive') }} ({{ quoteHistory.length }})</span>
+        </button>
+      </nav>
+
+      <!-- Global Quick Controls -->
+      <div class="flex items-center space-x-2 order-2 sm:order-3">
+        <button
+          @click="toggleLang"
+          class="px-2.5 py-1.5 rounded-lg border border-gusto-border bg-gusto-elevated text-xs font-semibold text-neutral-300 hover:border-gusto-gold hover:text-gusto-gold transition-colors">
+          🌐 {{ lang === 'zh' ? 'EN' : '繁中' }}
+        </button>
+        <button
+          @click="startNewProject"
+          class="px-3 py-1.5 rounded-lg border border-gusto-gold/40 bg-gusto-gold/10 text-xs font-semibold text-gusto-gold hover:bg-gusto-gold hover:text-black transition-all">
+          ＋ {{ t('開新單', 'New') }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 1: COST & QUOTE STUDIO (2-COLUMN BENTO LAYOUT)                    -->
+  <!-- ===================================================================== -->
+  <main v-if="currentTab === 'calculator'" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT COLUMN (7 cols): Event Details, Client Info & 5 Cost Categories -->
+    <div class="lg:col-span-7 space-y-5">
+
+      <!-- Card 1: Event & Client Profile -->
+      <section class="bg-gusto-surface border border-gusto-border rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-gusto-border pb-3">
+          <h2 class="text-sm font-bold text-white flex items-center space-x-2">
+            <span class="text-gusto-gold">✦</span>
+            <span>{{ t('活動規格與客戶檔案', 'Event & Client Profile') }}</span>
+          </h2>
+          <button
+            @click="refreshEventCode"
+            class="text-[11px] font-mono text-gusto-gold hover:underline flex items-center space-x-1">
+            <span>🔄 {{ project.eventCode }}</span>
+          </button>
+        </div>
+
+        <!-- Event Core Specs -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-medium text-neutral-400 mb-1">{{ t('活動形式', 'Format') }}</label>
+            <select
+              v-model="project.eventFormat"
+              class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none">
+              <option value="cocktail">🍸 Cocktail 雞尾酒派對</option>
+              <option value="buffet">🍲 Buffet 自助餐宴</option>
+              <option value="delivery">🚐 Delivery 到會送遞</option>
+              <option value="drinks_only">🍾 Drinks only 純飲品酒吧</option>
+              <option value="manpower_only">👨‍🍳 Manpower only 純外派人手</option>
+            </select>
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-[11px] font-medium text-neutral-400 mb-1">{{ t('宴會名稱 / 主題', 'Event Title') }}</label>
+            <input
+              v-model="project.eventName"
+              type="text"
+              :placeholder="t('例：Corporate Cocktail Reception', 'e.g. Corporate Cocktail')"
+              class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] font-medium text-neutral-400 mb-1">{{ t('賓客人數', 'Guests') }}</label>
+            <div class="relative">
+              <input
+                v-model.number="project.guestCount"
+                type="number"
+                min="1"
+                class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs font-bold text-gusto-gold font-mono focus:outline-none pr-9">
+              <span class="absolute right-2.5 top-2 text-[10px] text-neutral-500">pax</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Date, Time, Venue -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-neutral-400 mb-1">📅 {{ t('活動日期', 'Date') }}</label>
+            <input
+              v-model="project.eventDate"
+              type="date"
+              class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs text-neutral-200 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-neutral-400 mb-1">⏰ {{ t('活動時間', 'Time') }}</label>
+            <input
+              v-model="project.eventTime"
+              type="text"
+              placeholder="18:00 - 21:00"
+              class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs text-neutral-200 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-neutral-400 mb-1">📍 {{ t('活動地點 / 場地', 'Venue') }}</label>
+            <input
+              v-model="project.eventVenue"
+              type="text"
+              :placeholder="t('例：中環 IFC / 私人會所', 'e.g. Two IFC, Central')"
+              class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs text-neutral-200 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Collapsible / Compact Client Details -->
+        <div class="pt-2 border-t border-gusto-border space-y-2.5">
+          <div class="text-[11px] font-bold text-gusto-gold uppercase tracking-wider">
+            👤 {{ t('客戶聯絡與帳單資料', 'Client & Billing Info') }}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input
+              v-model="project.clientName"
+              type="text"
+              :placeholder="t('聯絡人姓名 (如 Ms. Vivian)', 'Contact Name')"
+              class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+            <input
+              v-model="project.clientPhone"
+              type="tel"
+              :placeholder="t('電話 (如 9123 4567)', 'Phone Number')"
+              class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none">
+            <input
+              v-model="project.clientEmail"
+              type="email"
+              :placeholder="t('電郵 (Email)', 'Email Address')"
+              class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <input
+              v-model="project.clientCompany"
+              type="text"
+              :placeholder="t('公司名稱 (Company Name)', 'Company Name')"
+              class="sm:col-span-5 w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+            <input
+              v-model="project.clientAddress"
+              type="text"
+              :placeholder="t('帳單 / 送貨地址 (Billing Address)', 'Billing / Delivery Address')"
+              class="sm:col-span-7 w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Sender / Own Contact & Signature Profile -->
+        <div class="pt-3 border-t border-gusto-border space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[11px] font-bold text-gusto-gold uppercase tracking-wider">
+              🧑‍💼 {{ t('自己聯絡資料及報價單底部簽署 (From & Signature)', 'Your Contact & Signature Profile') }}
+            </div>
+            <button
+              @click="saveSenderAsDefault"
+              class="text-[11px] px-2.5 py-1 rounded-lg bg-gusto-gold/15 hover:bg-gusto-gold text-gusto-gold hover:text-black border border-gusto-gold/40 font-semibold transition-all">
+              💾 {{ t('儲存預設 (開新單自動套用)', 'Save as Default for New Quotes') }}
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[10px] text-neutral-400 mb-0.5">{{ t('自己姓名 (From & 簽署人)', 'Your Name') }}</label>
+              <input
+                v-model="sender.name"
+                type="text"
+                placeholder="Jason Tam"
+                class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] text-neutral-400 mb-0.5">{{ t('自己電話 (Tel)', 'Your Phone') }}</label>
+              <input
+                v-model="sender.phone"
+                type="text"
+                placeholder="6331 2668 / 9304 1440"
+                class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs font-mono text-white focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] text-neutral-400 mb-0.5">{{ t('自己電郵 (Email)', 'Your Email') }}</label>
+              <input
+                v-model="sender.email"
+                type="email"
+                placeholder="jasontam@gustocateringhk.com"
+                class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] text-neutral-400 mb-0.5">{{ t('職位名稱 (底部簽署職銜)', 'Job Title') }}</label>
+              <input
+                v-model="sender.title"
+                type="text"
+                placeholder="Operation & Sales Manager"
+                class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] text-neutral-400 mb-0.5">{{ t('自己公司名稱 (底部簽署公司)', 'Your Company Name') }}</label>
+              <input
+                v-model="sender.company"
+                type="text"
+                placeholder="GUSTO CATERING LIMITED"
+                class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: 5 Cost Categories -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-xs sm:text-sm font-bold text-neutral-200 flex items-center space-x-2">
+            <span>🥘</span>
+            <span>{{ t('五大成本結構 (支援按件 / 總額雙模式)', '5 Cost Categories & Independent Margins') }}</span>
+          </h2>
+          <div class="flex items-center space-x-2 text-[11px]">
+            <button @click="toggleAllCategories(true)" class="text-neutral-400 hover:text-gusto-gold">{{ t('全展開', 'Expand') }}</button>
+            <span class="text-neutral-700">|</span>
+            <button @click="toggleAllCategories(false)" class="text-neutral-400 hover:text-gusto-gold">{{ t('全摺疊', 'Collapse') }}</button>
+            <span class="text-neutral-700">|</span>
+            <button @click="saveAsUniversalDefault" class="text-gusto-gold hover:underline">💾 {{ t('存為預設', 'Save Default') }}</button>
+          </div>
+        </div>
+
+        <div
+          v-for="cat in categories"
+          :key="cat.id"
+          class="bg-gusto-surface border border-gusto-border rounded-2xl overflow-hidden transition-all">
+
+          <!-- Category Header -->
+          <div
+            @click="cat.isOpen = !cat.isOpen"
+            class="p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-gusto-elevated/60 select-none transition-colors">
+            <div class="flex items-center space-x-3">
+              <span class="text-xl w-10 h-10 rounded-xl bg-gusto-bg border border-gusto-border flex items-center justify-center">{{ cat.icon }}</span>
+              <div>
+                <div class="flex items-center space-x-2">
+                  <span class="font-bold text-sm text-white">{{ lang === 'en' ? cat.titleEn : cat.title }}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-gusto-gold/15 text-gusto-gold font-mono font-bold border border-gusto-gold/30">
+                    {{ cat.margin }}%
+                  </span>
+                </div>
+                <p class="text-[11px] text-neutral-400 mt-0.5">{{ lang === 'en' ? cat.descEn : cat.desc }}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center space-x-3">
+              <div class="text-right font-mono">
+                <div class="text-[11px] text-neutral-400">成本 ${{ formatNumber(getCategoryTotal(cat)) }}</div>
+                <div class="text-xs sm:text-sm font-bold text-gusto-gold">賣 ${{ formatNumber(getCategoryPrice(cat)) }}</div>
+              </div>
+              <span class="text-neutral-500 text-xs transition-transform duration-200" :class="{ 'rotate-180': cat.isOpen }">▼</span>
+            </div>
+          </div>
+
+          <!-- Category Body -->
+          <div v-show="cat.isOpen" class="p-4 pt-2 border-t border-gusto-border bg-gusto-bg/50 space-y-3">
+            <!-- Margin Bar -->
+            <div class="bg-gusto-elevated/80 border border-gusto-border p-3 rounded-xl flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center space-x-2">
+                <span class="text-[11px] text-neutral-300">{{ t('目標毛利率', 'Margin') }}:</span>
+                <span class="text-xs font-bold text-gusto-gold font-mono">{{ cat.margin }}%</span>
+              </div>
+              <input
+                v-model.number="cat.margin"
+                type="range"
+                min="0"
+                max="75"
+                step="1"
+                class="flex-1 min-w-[110px] max-w-[180px] accent-gusto-gold cursor-pointer">
+              <div class="flex items-center space-x-1">
+                <button
+                  v-for="p in [25, 35, 45, 55]"
+                  :key="p"
+                  @click="cat.margin = p"
+                  :class="cat.margin === p ? 'bg-gusto-gold text-black font-bold' : 'bg-gusto-bg text-neutral-400 hover:text-white'"
+                  class="text-[10px] px-2 py-0.5 rounded">
+                  {{ p }}%
+                </button>
+              </div>
+            </div>
+
+            <!-- Sub-items -->
+            <div class="space-y-2.5">
+              <div
+                v-for="(sub, sIndex) in cat.subItems"
+                :key="sub.id || sIndex"
+                class="bg-gusto-surface border border-gusto-border p-3 rounded-xl space-y-2">
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center space-x-2 flex-1 min-w-[180px]">
+                    <span class="text-[11px] text-neutral-500 font-mono">#{{ sIndex + 1 }}</span>
+                    <input
+                      v-model="sub.name"
+                      type="text"
+                      class="bg-transparent text-xs sm:text-sm font-semibold text-neutral-100 border-b border-transparent focus:border-gusto-gold focus:outline-none w-full py-0.5">
+                  </div>
+
+                  <div class="flex items-center space-x-1.5">
+                    <div class="inline-flex p-0.5 bg-gusto-bg rounded-lg border border-gusto-border text-[10px]">
+                      <button
+                        @click="switchItemMode(sub, 'unit')"
+                        :class="sub.calcMode === 'unit' ? 'bg-gusto-gold text-black font-bold' : 'text-neutral-400'"
+                        class="px-2 py-0.5 rounded">
+                        {{ t('按件', 'Unit') }}
+                      </button>
+                      <button
+                        @click="switchItemMode(sub, 'total')"
+                        :class="sub.calcMode === 'total' ? 'bg-gusto-gold text-black font-bold' : 'text-neutral-400'"
+                        class="px-2 py-0.5 rounded">
+                        {{ t('總額', 'Lump') }}
+                      </button>
+                    </div>
+                    <button @click="removeSubItem(cat, sIndex)" class="text-neutral-500 hover:text-rose-400 px-1 text-xs">✕</button>
+                  </div>
+                </div>
+
+                <div v-if="sub.calcMode === 'unit'" class="grid grid-cols-12 gap-2 items-end">
+                  <div class="col-span-3">
+                    <label class="block text-[10px] text-neutral-400 mb-0.5">{{ t('數量', 'Qty') }}</label>
+                    <input v-model.number="sub.qty" type="number" min="0" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-lg px-2 py-1 text-xs text-white font-mono focus:outline-none">
+                  </div>
+                  <div class="col-span-2">
+                    <label class="block text-[10px] text-neutral-400 mb-0.5">{{ t('單位', 'Unit') }}</label>
+                    <input v-model="sub.unit" type="text" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-lg px-2 py-1 text-xs text-neutral-300 focus:outline-none">
+                  </div>
+                  <div class="col-span-3">
+                    <label class="block text-[10px] text-neutral-400 mb-0.5">{{ t('成本$', 'Cost$') }}</label>
+                    <input v-model.number="sub.unitCost" type="number" min="0" step="0.5" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-lg px-2 py-1 text-xs text-rose-300 font-mono focus:outline-none">
+                  </div>
+                  <div class="col-span-4 bg-gusto-bg p-1.5 rounded-lg border border-gusto-border text-right font-mono">
+                    <div class="text-[9px] text-neutral-400">單賣 ${{ getItemUnitPrice(sub, cat.margin) }}</div>
+                    <div class="text-[11px] font-bold text-gusto-gold">賣 ${{ formatNumber(getItemTotalPrice(sub, cat.margin)) }}</div>
+                  </div>
+                </div>
+
+                <div v-else class="grid grid-cols-12 gap-2 items-center">
+                  <div class="col-span-6">
+                    <label class="block text-[10px] text-neutral-400 mb-0.5">{{ t('直接總成本 (HK$)', 'Direct Cost (HK$)') }}</label>
+                    <input v-model.number="sub.directTotal" type="number" min="0" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-lg px-2.5 py-1 text-xs text-rose-300 font-mono font-bold focus:outline-none">
+                  </div>
+                  <div class="col-span-6 bg-gusto-bg p-2 rounded-lg border border-gusto-border text-right font-mono">
+                    <div class="text-[9px] text-neutral-400">{{ t('建議賣價', 'Selling Price') }}</div>
+                    <div class="text-xs font-bold text-gusto-gold">HK$ {{ formatNumber(getItemTotalPrice(sub, cat.margin)) }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              @click="addSubItem(cat)"
+              class="w-full py-2 border border-dashed border-gusto-border hover:border-gusto-gold text-neutral-400 hover:text-gusto-gold rounded-xl text-xs font-semibold transition-colors">
+              ＋ {{ t('新增項目', 'Add Item') }}
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN (5 cols): Sticky Executive Quote & Export Console -->
+    <aside class="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+      <div class="bg-gradient-to-b from-gusto-elevated to-gusto-surface border border-gusto-gold/40 rounded-2xl p-5 gold-glow-strong space-y-5">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-gusto-gold text-black uppercase tracking-wider">
+            {{ t('報價總結面板', 'Executive Summary') }}
+          </span>
+          <span class="text-xs font-mono text-gusto-goldLight">
+            {{ t('綜合利潤率', 'Blended Margin') }}: <strong>{{ blendedMargin }}%</strong>
+          </span>
+        </div>
+
+        <!-- Hero Selling Price -->
+        <div class="bg-gusto-bg/90 border border-gusto-border rounded-xl p-4 space-y-1">
+          <div class="text-xs text-neutral-400">{{ t('建議報價總額 (Package Total)', 'Package Total') }}</div>
+          <div class="flex items-baseline space-x-2">
+            <span class="text-lg text-gusto-gold font-semibold">HK$</span>
+            <span class="text-4xl font-black text-white font-serif tracking-tight">{{ formatNumber(suggestedSellingPrice) }}</span>
+          </div>
+          <div class="pt-1 flex items-center justify-between text-xs border-t border-gusto-border/80 mt-2">
+            <span class="text-neutral-400">{{ t('每位賓客均價', 'Per Guest') }}:</span>
+            <span class="font-mono font-bold text-gusto-gold text-sm">HK$ {{ formatNumber(perGuestPrice) }} / pax</span>
+          </div>
+        </div>
+
+        <!-- Financial Health Grid -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-gusto-bg/70 border border-gusto-border rounded-xl p-2.5">
+            <div class="text-[10px] text-neutral-400">{{ t('直接總成本', 'Direct Cost') }}</div>
+            <div class="text-xs sm:text-sm font-bold text-rose-300 font-mono mt-0.5">${{ formatNumber(totalDirectCost) }}</div>
+          </div>
+          <div class="bg-gusto-bg/70 border border-gusto-border rounded-xl p-2.5">
+            <div class="text-[10px] text-neutral-400">{{ t('預期總毛利', 'Gross Profit') }}</div>
+            <div class="text-xs sm:text-sm font-bold text-emerald-400 font-mono mt-0.5">+${{ formatNumber(grossProfit) }}</div>
+          </div>
+          <div class="bg-gusto-bg/70 border border-gusto-border rounded-xl p-2.5">
+            <div class="text-[10px] text-neutral-400">{{ t('飲食成本率', 'F&B Cost %') }}</div>
+            <div :class="foodCostPercentage > 35 ? 'text-amber-400' : 'text-emerald-400'" class="text-xs sm:text-sm font-bold font-mono mt-0.5">
+              {{ foodCostPercentage }}%
+            </div>
+          </div>
+        </div>
+
+        <!-- Deposit Quick Info -->
+        <div class="flex items-center justify-between text-xs bg-gusto-gold/10 border border-gusto-gold/25 rounded-xl px-3.5 py-2.5 text-gusto-goldLight">
+          <span>{{ t('40% 訂金金額 (Deposit)', '40% Deposit Required') }}:</span>
+          <span class="font-mono font-bold">HK$ {{ formatNumber(Math.round(suggestedSellingPrice * 0.4)) }}.00</span>
+        </div>
+
+        <!-- Primary Export & Action Buttons -->
+        <div class="space-y-2.5 pt-1">
+          <!-- 1. Export Word (.docx) -->
+          <button
+            @click="exportToWord"
+            class="w-full bg-gusto-gold hover:bg-gusto-goldLight text-black font-extrabold py-3 px-4 rounded-xl text-sm flex items-center justify-center space-x-2 transition-all shadow-lg">
+            <span>📝</span>
+            <span>{{ t('一鍵匯出可編輯 Word 檔 (.docx)', 'Download Editable Word (.docx)') }}</span>
+          </button>
+
+          <!-- 2. Preview & Edit Official 3-Page Quote + Auto Invoice -->
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              @click="currentTab = 'quote'"
+              class="bg-gusto-elevated hover:bg-neutral-800 text-white font-semibold py-2.5 px-3 rounded-xl text-xs border border-gusto-border hover:border-gusto-gold flex items-center justify-center space-x-1.5 transition-all">
+              <span>📄</span>
+              <span>{{ t('三頁報價單', 'Quotation') }}</span>
+            </button>
+            <button
+              @click="openInvoiceTab"
+              class="bg-gusto-elevated hover:bg-neutral-800 text-gusto-goldLight font-bold py-2.5 px-3 rounded-xl text-xs border border-gusto-gold/40 hover:border-gusto-gold flex items-center justify-center space-x-1.5 transition-all">
+              <span>🧾</span>
+              <span>{{ t('自動生成 Invoice', 'Auto Invoice') }}</span>
+            </button>
+          </div>
+
+          <!-- 3. Secondary Actions Row -->
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              @click="saveCurrentQuoteToHistory"
+              class="bg-gusto-bg hover:bg-neutral-900 text-gusto-gold font-semibold py-2 px-2 rounded-xl text-xs border border-gusto-border flex items-center justify-center space-x-1 transition-all">
+              <span>💾</span>
+              <span>{{ t('儲存紀錄', 'Save') }}</span>
+            </button>
+            <button
+              @click="copyWhatsAppQuote"
+              class="bg-emerald-800/80 hover:bg-emerald-700 text-white font-semibold py-2 px-2 rounded-xl text-xs flex items-center justify-center space-x-1 transition-all">
+              <span>📲</span>
+              <span>WhatsApp</span>
+            </button>
+            <button
+              @click="copyFullBreakdown"
+              class="bg-gusto-bg hover:bg-neutral-900 text-neutral-300 font-semibold py-2 px-2 rounded-xl text-xs border border-gusto-border flex items-center justify-center space-x-1 transition-all">
+              <span>📊</span>
+              <span>{{ t('內部明細', 'Specs') }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Template Management Card -->
+      <div class="bg-gusto-surface border border-gusto-border rounded-2xl p-4 flex items-center justify-between text-xs">
+        <span class="text-neutral-400">{{ t('預設成本底稿管理', 'Default Cost Template') }}</span>
+        <div class="flex items-center space-x-2">
+          <button @click="saveAsUniversalDefault" class="px-2.5 py-1 rounded-lg bg-gusto-elevated text-gusto-gold border border-gusto-gold/30 hover:border-gusto-gold">
+            {{ t('更新預設', 'Save') }}
+          </button>
+          <button @click="loadUniversalDefault" class="px-2.5 py-1 rounded-lg bg-gusto-elevated text-neutral-300 border border-gusto-border hover:text-white">
+            {{ t('還原預設', 'Reset') }}
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 2: OFFICIAL 3-PAGE QUOTATION PREVIEW & WORD EXPORT                -->
+  <!-- ===================================================================== -->
+  <main v-if="currentTab === 'quote'" class="max-w-4xl mx-auto space-y-6">
+    <!-- Action Toolbar -->
+    <div class="no-print bg-gusto-surface border border-gusto-gold/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 gold-ring">
+      <div>
+        <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+          <span>📄</span>
+          <span>{{ t('GUSTO CATERING 官方三頁正式報價單', 'GUSTO Official 3-Page Quotation') }}</span>
+        </h3>
+        <p class="text-xs text-neutral-400 mt-0.5">
+          {{ t('可直接下載標準 .docx Word 檔，或開啟「即時修改」在下方白紙內直接編輯文字。', 'Download standard .docx Word file or toggle Live Edit to modify text directly below.') }}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          @click="exportToWord"
+          class="px-4 py-2 rounded-xl text-xs font-extrabold bg-gusto-gold hover:bg-gusto-goldLight text-black transition-all shadow-md flex items-center space-x-1.5">
+          <span>📝</span>
+          <span>{{ t('下載 Word 檔 (.docx)', 'Download Word (.docx)') }}</span>
+        </button>
+
+        <button
+          @click="isPdfEditable = !isPdfEditable"
+          :class="isPdfEditable ? 'bg-amber-400 text-black font-bold' : 'bg-gusto-elevated text-neutral-200 border border-gusto-border hover:border-gusto-gold'"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">
+          {{ isPdfEditable ? '✏️ 編輯模式中' : '✍️ 網頁即時修改' }}
+        </button>
+
+        <button
+          @click="triggerPrint"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-gusto-elevated text-neutral-300 border border-gusto-border hover:text-white">
+          🖨️ {{ t('列印 / PDF', 'Print') }}
+        </button>
+
+        <button
+          @click="currentTab = 'calculator'"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-gusto-bg text-neutral-400 border border-gusto-border hover:text-white">
+          ← {{ t('返回', 'Back') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGE 1 OF 3 -->
+    <div
+      ref="sheetPage1"
+      :class="{ 'is-editable': isPdfEditable }"
+      class="a4-sheet bg-white text-neutral-900 rounded-2xl p-8 sm:p-12 shadow-2xl space-y-6 border border-neutral-300 font-sans">
+      <!-- Letterhead -->
+      <div class="flex justify-between items-start border-b-2 border-neutral-900 pb-5">
+        <div>
+          <h1 class="font-serif text-3xl font-black tracking-widest text-neutral-900 leading-none">GUSTO</h1>
+          <p class="text-xs font-bold tracking-[0.3em] uppercase text-neutral-700 mt-1">C A T E R I N G</p>
+        </div>
+        <div :contenteditable="isPdfEditable" class="text-right text-xs text-neutral-600 font-medium space-y-0.5">
+          <p class="font-bold text-neutral-900 text-sm">GUSTO CATERING LIMITED</p>
+          <p>Unit 1213, 12/F, Block B, Delya Industrial Centre, 7 Shek Pai Tau Road, Tuen Mun, N.T., Hong Kong</p>
+          <p>Email: info@gustocateringhk.com</p>
+          <p>Tel: +852 6331 2668</p>
+        </div>
+      </div>
+
+      <!-- To / From Box -->
+      <div :contenteditable="isPdfEditable" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-neutral-50 p-4 rounded-xl border border-neutral-200">
+        <div class="space-y-1">
+          <p><strong class="text-neutral-500 uppercase">To:</strong> <span class="font-bold text-neutral-900">{{ project.clientName || 'Valued Client' }}</span></p>
+          <p><strong class="text-neutral-500 uppercase">Email:</strong> <span class="font-mono text-neutral-800">{{ project.clientEmail || 'client@company.com' }}</span></p>
+          <p><strong class="text-neutral-500 uppercase">Tel:</strong> <span class="font-mono text-neutral-800">{{ project.clientPhone || 'TBD' }}</span></p>
+          <p class="pt-1"><strong class="text-neutral-500 uppercase">Company:</strong> <span class="font-bold text-neutral-900">{{ project.clientCompany || 'Private Event' }}</span></p>
+        </div>
+        <div class="space-y-1 border-t sm:border-t-0 sm:border-l border-neutral-200 sm:pl-4">
+          <p><strong class="text-neutral-500 uppercase">From:</strong> <span class="font-bold text-neutral-900">{{ toEnglishQuoteText(sender.name, 'Jason Tam') }}</span></p>
+          <p><strong class="text-neutral-500 uppercase">Email:</strong> <span class="font-mono text-neutral-800">{{ sender.email || 'jasontam@gustocateringhk.com' }}</span></p>
+          <p><strong class="text-neutral-500 uppercase">Tel:</strong> <span class="font-mono text-neutral-800">{{ sender.phone || '6331 2668 / 9304 1440' }}</span></p>
+          <p class="pt-1"><strong class="text-neutral-500 uppercase">Quote Date:</strong> <span class="font-mono text-neutral-800">{{ project.eventDate || todayFormatted }}</span></p>
+        </div>
+      </div>
+
+      <!-- Greeting -->
+      <div :contenteditable="isPdfEditable" class="space-y-2 pt-1 text-xs leading-relaxed text-neutral-700">
+        <h2 class="text-base font-bold text-neutral-900 border-b border-neutral-300 pb-1.5">
+          Quotation for {{ project.clientCompany || project.clientName || 'Private Event' }}
+        </h2>
+        <p class="font-semibold text-neutral-900">Dear {{ project.clientName || 'Valued Client' }},</p>
+        <p>
+          Thank you for your interest in choosing <strong>GUSTO CATERING LIMITED</strong> as the caterer for your upcoming event. We look forward to making your event a successful and memorable one. Further to your request, we are pleased to propose the following arrangement:
+        </p>
+      </div>
+
+      <!-- Specifications Table -->
+      <div :contenteditable="isPdfEditable" class="border border-neutral-300 rounded-xl overflow-hidden text-xs">
+        <table class="w-full text-left border-collapse">
+          <tbody>
+            <tr class="border-b border-neutral-200">
+              <td class="w-1/3 py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Event Code:</td>
+              <td class="py-2 px-3.5 font-mono font-bold text-neutral-900">{{ project.eventCode }}</td>
+            </tr>
+            <tr class="border-b border-neutral-200">
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Event Name:</td>
+              <td class="py-2 px-3.5 font-semibold text-neutral-900">{{ project.eventName || 'Private Event' }}</td>
+            </tr>
+            <tr class="border-b border-neutral-200">
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Event Segment:</td>
+              <td class="py-2 px-3.5 text-neutral-800">Outside Catering</td>
+            </tr>
+            <tr class="border-b border-neutral-200">
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Event Address / Venue:</td>
+              <td class="py-2 px-3.5 font-medium text-neutral-900">{{ project.eventVenue || 'TBD' }}</td>
+            </tr>
+            <tr class="border-b border-neutral-200">
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Event Date (Day):</td>
+              <td class="py-2 px-3.5 font-medium text-neutral-900">{{ project.eventDate || 'TBD' }}</td>
+            </tr>
+            <tr class="border-b border-neutral-200">
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Event Time:</td>
+              <td class="py-2 px-3.5 font-mono font-medium text-neutral-900">{{ project.eventTime || 'TBD' }}</td>
+            </tr>
+            <tr class="border-b border-neutral-200">
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Serving Format:</td>
+              <td class="py-2 px-3.5 text-neutral-800">{{ getFormatLabelEn(project.eventFormat) }} / Station</td>
+            </tr>
+            <tr class="border-b border-neutral-200">
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Set up / Dismantle time:</td>
+              <td class="py-2 px-3.5 text-neutral-800">Set up: 2 hours prior | Dismantle: Post event</td>
+            </tr>
+            <tr class="border-b border-neutral-200">
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">No. of Guest:</td>
+              <td class="py-2 px-3.5 font-bold font-mono text-neutral-900">{{ project.guestCount }} pax</td>
+            </tr>
+            <tr class="border-b border-neutral-200">
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Package Price:</td>
+              <td class="py-2 px-3.5 font-mono font-bold text-neutral-900">HKD {{ formatNumber(suggestedSellingPrice) }}.00</td>
+            </tr>
+            <tr class="border-b border-neutral-200 bg-amber-50/70">
+              <td class="py-2.5 px-3.5 bg-neutral-100 font-bold text-neutral-900">Total Amount:</td>
+              <td class="py-2.5 px-3.5 font-mono font-black text-sm text-neutral-900">HKD {{ formatNumber(suggestedSellingPrice) }}.00</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-3.5 bg-neutral-100 font-bold text-neutral-700">Billing Address:</td>
+              <td class="py-2 px-3.5 text-neutral-800">{{ project.clientAddress || 'Hong Kong' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer -->
+      <div class="pt-6 border-t border-neutral-300 flex justify-between items-center text-[10px] text-neutral-500 font-medium">
+        <span>GUSTO CATERING LIMITED · Unit 1213, 12/F, Block B, Delya Industrial Centre, 7 Shek Pai Tau Road, Tuen Mun, N.T. · Tel: +852 6331 2668</span>
+        <span>Page 1 of 3</span>
+      </div>
+    </div>
+
+    <!-- PAGE 2 OF 3 -->
+    <div
+      ref="sheetPage2"
+      :class="{ 'is-editable': isPdfEditable }"
+      class="a4-sheet bg-white text-neutral-900 rounded-2xl p-8 sm:p-12 shadow-2xl space-y-6 border border-neutral-300 font-sans">
+      <div class="border-b-2 border-neutral-900 pb-3">
+        <h2 class="text-sm font-bold tracking-wide uppercase text-neutral-900">
+          The Package Price will be inclusive of the following:
+        </h2>
+      </div>
+
+      <div :contenteditable="isPdfEditable" class="space-y-4 text-xs leading-relaxed text-neutral-800">
+        <div>
+          <h3 class="font-bold text-neutral-900 text-sm border-b border-neutral-200 pb-1 mb-2">Menu Selection</h3>
+
+          <div class="mb-3">
+            <h4 class="font-bold text-neutral-800 uppercase tracking-wider text-[11px] mb-1">Food</h4>
+            <ul class="list-disc pl-5 space-y-1 text-neutral-700">
+              <li v-for="item in getCategorySubitems('food')" :key="item.id">
+                <span class="font-semibold text-neutral-900">{{ toEnglishQuoteText(item.name, 'Gourmet Food Selection') }}</span>
+                <span v-if="item.calcMode === 'unit'" class="font-mono text-neutral-600"> ({{ item.qty }} {{ toEnglishQuoteText(item.unit, 'pcs') }})</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="mb-3">
+            <h4 class="font-bold text-neutral-800 uppercase tracking-wider text-[11px] mb-1">
+              Beverage for {{ project.guestCount }} pax
+            </h4>
+            <ul class="list-disc pl-5 space-y-1 text-neutral-700">
+              <li v-for="item in getCategorySubitems('beverage')" :key="item.id">
+                <span class="font-semibold text-neutral-900">{{ toEnglishQuoteText(item.name, 'Beverage Selection') }}</span>
+                <span v-if="item.calcMode === 'unit'" class="font-mono text-neutral-600"> ({{ item.qty }} {{ toEnglishQuoteText(item.unit, 'units') }})</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-neutral-200">
+          <h4 class="font-bold text-neutral-800 uppercase tracking-wider text-[11px] mb-1">Manpower:</h4>
+          <ul class="list-disc pl-5 space-y-1 text-neutral-700">
+            <li v-for="item in getCategorySubitems('labor')" :key="item.id">
+              <span class="font-semibold text-neutral-900">{{ toEnglishQuoteText(item.name, 'Service Staff') }}</span>
+              <span v-if="item.calcMode === 'unit'" class="font-mono text-neutral-600"> ({{ item.qty }} {{ toEnglishQuoteText(item.unit, 'hours') }})</span>
+            </li>
+          </ul>
+          <p class="text-[11px] text-neutral-600 italic mt-2">
+            * Additional hour(s) for over-run event will be charged at HK$300.00 per person on an hourly basis. Extension service will be charged after 15 minutes over the proposed ending time.
+          </p>
+          <p class="text-[11px] text-neutral-700 mt-1">
+            - All service staff dressed in neat black uniform (black shirt, black trouser with black apron).
+          </p>
+        </div>
+
+        <div class="pt-2 border-t border-neutral-200 space-y-2">
+          <div>
+            <h4 class="font-bold text-neutral-800 uppercase tracking-wider text-[11px]">Transportation:</h4>
+            <p class="text-neutral-700">Round trip refrigerated transportation, delivery, on-site setup & post-event dismantle are included.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-neutral-800 uppercase tracking-wider text-[11px]">Utensils & Equipment:</h4>
+            <p class="text-neutral-700">The cost for kitchen equipment, service chafing dishes, all serving utensils, napkins, glassware and back-of-house staging tables are fully included.</p>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t-2 border-neutral-900 space-y-3">
+          <h3 class="font-bold text-neutral-900 text-sm">Terms and Conditions:</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div class="sm:col-span-3 font-bold text-neutral-800">Final Numbers:</div>
+            <div class="sm:col-span-9 text-neutral-700 text-[11px]">
+              Invoices are based on final numbers confirmed not later than 7 working days before the event. Should numbers decrease within 7 working days, the higher original figure will be charged.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div class="sm:col-span-3 font-bold text-neutral-800">Deposit:</div>
+            <div class="sm:col-span-9 text-neutral-700 text-[11px]">
+              A non-refundable deposit of <strong class="font-mono text-neutral-900">HKD {{ formatNumber(Math.round(suggestedSellingPrice * 0.4)) }}.00</strong> (representing 40% of the expected total spending) is required on or before 10 working days prior to the event date to reserve function slots.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div class="sm:col-span-3 font-bold text-neutral-800">Payment & Bank:</div>
+            <div class="sm:col-span-9 text-neutral-700 text-[11px]">
+              Final bill to be settled within 14 days after completion. <strong>Chiyu Banking Corporation : 039-748-1-021692-5</strong> / Beneficiary: <strong>GUSTO CATERING LIMITED</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-6 border-t border-neutral-300 flex justify-between items-center text-[10px] text-neutral-500 font-medium">
+        <span>GUSTO CATERING LIMITED · Unit 1213, 12/F, Block B, Delya Industrial Centre, 7 Shek Pai Tau Road, Tuen Mun, N.T. · Tel: +852 6331 2668</span>
+        <span>Page 2 of 3</span>
+      </div>
+    </div>
+
+    <!-- PAGE 3 OF 3 -->
+    <div
+      ref="sheetPage3"
+      :class="{ 'is-editable': isPdfEditable }"
+      class="a4-sheet bg-white text-neutral-900 rounded-2xl p-8 sm:p-12 shadow-2xl space-y-6 border border-neutral-300 font-sans">
+      <div class="border-b-2 border-neutral-900 pb-3">
+        <h2 class="text-sm font-bold tracking-wide uppercase text-neutral-900">
+          Terms, Weather Policy & Acceptance
+        </h2>
+      </div>
+
+      <div :contenteditable="isPdfEditable" class="space-y-4">
+        <div class="space-y-2 text-xs">
+          <h4 class="font-bold text-neutral-800">Cancellation Policy:</h4>
+          <div class="border border-neutral-300 rounded-lg overflow-hidden text-[11px]">
+            <table class="w-full text-left">
+              <thead class="bg-neutral-100 border-b border-neutral-300 text-neutral-700 font-bold">
+                <tr>
+                  <th class="p-2">Cancellation Period</th>
+                  <th class="p-2">Cancellation Fee</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-neutral-200">
+                  <td class="p-2">Upon signing to 7 working days prior to date of event</td>
+                  <td class="p-2 font-semibold">40% of total expected revenue / Deposit</td>
+                </tr>
+                <tr>
+                  <td class="p-2">Within 3 working days prior to date of event</td>
+                  <td class="p-2 font-bold text-neutral-900">100% of total expected revenue</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="space-y-3 text-xs text-neutral-700 leading-relaxed border-t border-neutral-200 pt-3">
+          <div>
+            <h4 class="font-bold text-neutral-800 mb-1">Bad Weather:</h4>
+            <p class="text-[11px]">
+              In case of typhoon signal No. 8 or black rainstorm, the organizer can reschedule another day within ONE month of the original function date. No refund will be arranged for events cancelled due to bad weather.
+            </p>
+          </div>
+          <div>
+            <h4 class="font-bold text-neutral-800 mb-1">Special Remarks:</h4>
+            <p class="text-[11px]">
+              The organizer is required to provide sufficient electricity power and water supply as well as air-conditioned, accessible and clean venue of suitable size for the service preparation and setup. GUSTO CATERING LIMITED assumes no responsibility for personal items left at event venue.
+            </p>
+          </div>
+          <div>
+            <h4 class="font-bold text-neutral-800 mb-1">Acceptance of Proposal:</h4>
+            <p class="text-[11px]">
+              If all of the arrangements as outlined on this quotation accurately represent your program, please acknowledge your acceptance by signing this document and return it to us on or before 7 working days.
+            </p>
+          </div>
+        </div>
+
+        <div class="pt-6 border-t-2 border-neutral-900 grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs">
+          <div class="space-y-4">
+            <p class="font-semibold text-neutral-900">Yours sincerely,</p>
+            <div class="h-16 flex items-end">
+              <div class="border-b-2 border-neutral-800 w-48 font-serif font-bold text-lg text-neutral-900 pb-1">
+                {{ toEnglishQuoteText(sender.name, 'Jason Tam') }}
+              </div>
+            </div>
+            <div class="text-[11px] text-neutral-600">
+              <p class="font-bold text-neutral-900">{{ toEnglishQuoteText(sender.name, 'Jason Tam') }}</p>
+              <p>{{ toEnglishQuoteText(sender.title, 'Operation & Sales Manager') }}</p>
+              <p>{{ toEnglishQuoteText(sender.company, 'GUSTO CATERING LIMITED') }}</p>
+            </div>
+          </div>
+
+          <div class="space-y-4 border-t sm:border-t-0 sm:border-l border-neutral-300 sm:pl-8 pt-4 sm:pt-0">
+            <p class="font-semibold text-neutral-900">Confirmed and accepted by:</p>
+            <div class="h-16 flex items-end">
+              <div class="border-b border-dashed border-neutral-400 w-full text-neutral-400 text-[11px] pb-1">
+                Authorized Signature
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px] text-neutral-600 pt-1">
+              <div>
+                <div class="border-b border-dashed border-neutral-400 h-8"></div>
+                <p class="mt-1">Company Chop</p>
+              </div>
+              <div>
+                <div class="border-b border-dashed border-neutral-400 h-8 font-mono text-neutral-800 flex items-end pb-1">
+                  {{ project.eventDate || 'Date: ____________' }}
+                </div>
+                <p class="mt-1">Date</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-6 border-t border-neutral-300 flex justify-between items-center text-[10px] text-neutral-500 font-medium">
+        <span>GUSTO CATERING LIMITED · Unit 1213, 12/F, Block B, Delya Industrial Centre, 7 Shek Pai Tau Road, Tuen Mun, N.T. · Tel: +852 6331 2668</span>
+        <span>Page 3 of 3</span>
+      </div>
+    </div>
+  </main>
+
+
+  <!-- ===================================================================== -->
+  <!-- TAB 4: AUTOMATIC INVOICE GENERATOR & WORD / PDF EXPORT                -->
+  <!-- ===================================================================== -->
+  <main v-if="currentTab === 'invoice'" class="max-w-4xl mx-auto space-y-6">
+
+    <!-- Top Export & Mode Toolbar -->
+    <div class="no-print bg-gusto-surface border border-gusto-gold/40 rounded-2xl p-4 sm:p-5 space-y-4 gold-ring">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-white flex items-center space-x-2">
+            <span>🧾</span>
+            <span>{{ t('GUSTO CATERING 自動 Invoice 生成器 (全英文正式版)', 'GUSTO Automatic Invoice Generator (English Official)') }}</span>
+          </h3>
+          <p class="text-xs text-neutral-400 mt-0.5">
+            {{ t('已自動帶入報價單項目與金額，可自由增減修改項目或切換訂金比例，並匯出為可編輯 Word (.docx) 或 PDF 檔。', 'Auto-populated from your quote. Edit items/amounts freely and export to Word (.docx) or PDF.') }}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Export Word (.docx) -->
+          <button
+            @click="exportInvoiceToWord"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-gusto-gold hover:bg-gusto-goldLight text-black transition-all shadow-md flex items-center space-x-1.5">
+            <span>📝</span>
+            <span>{{ t('下載 Word 檔 (.docx)', 'Download Word (.docx)') }}</span>
+          </button>
+
+          <!-- Download PDF (.pdf) -->
+          <button
+            @click="exportInvoiceToPdf"
+            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition-all shadow-md flex items-center space-x-1.5">
+            <span>📕</span>
+            <span>{{ t('下載 PDF 檔 (.pdf)', 'Download PDF (.pdf)') }}</span>
+          </button>
+
+          <!-- Print / Save PDF -->
+          <button
+            @click="triggerPrint"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-gusto-elevated text-neutral-300 border border-gusto-border hover:text-white">
+            🖨️ {{ t('列印', 'Print') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Auto-Sync & Billing Type Controls -->
+      <div class="pt-3 border-t border-gusto-border flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-neutral-400 font-medium">{{ t('一鍵套用模式：', 'Quick Sync Mode:') }}</span>
+          <button
+            @click="syncInvoiceFromQuote('full')"
+            :class="invoice.billingMode === 'full' ? 'bg-gusto-gold text-black font-bold' : 'bg-gusto-bg text-neutral-300 border border-gusto-border hover:border-gusto-gold'"
+            class="px-3 py-1.5 rounded-lg transition-all">
+            100% {{ t('全額發票 (Full)', 'Full Invoice') }}
+          </button>
+          <button
+            @click="syncInvoiceFromQuote('deposit')"
+            :class="invoice.billingMode === 'deposit' ? 'bg-gusto-gold text-black font-bold' : 'bg-gusto-bg text-neutral-300 border border-gusto-border hover:border-gusto-gold'"
+            class="px-3 py-1.5 rounded-lg transition-all">
+            40% {{ t('訂金發票 (Deposit)', '40% Deposit') }}
+          </button>
+          <button
+            @click="syncInvoiceFromQuote('balance')"
+            :class="invoice.billingMode === 'balance' ? 'bg-gusto-gold text-black font-bold' : 'bg-gusto-bg text-neutral-300 border border-gusto-border hover:border-gusto-gold'"
+            class="px-3 py-1.5 rounded-lg transition-all">
+            60% {{ t('尾數發票 (Balance)', '60% Balance') }}
+          </button>
+        </div>
+
+        <button
+          @click="isInvoiceEditorOpen = !isInvoiceEditorOpen"
+          class="px-3 py-1.5 rounded-lg bg-gusto-elevated text-gusto-gold border border-gusto-gold/40 hover:bg-gusto-gold hover:text-black font-semibold transition-all">
+          {{ isInvoiceEditorOpen ? '▲ 收起明細編輯器' : '✏️ 展開修改發票資料與項目' }}
+        </button>
+      </div>
+
+      <!-- Collapsible Structured Invoice Editor -->
+      <div v-show="isInvoiceEditorOpen" class="pt-3 border-t border-gusto-border space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[10px] text-neutral-400 mb-1">Invoice No.</label>
+            <div class="flex space-x-1.5">
+              <input v-model="invoice.invoiceNo" type="text" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-gusto-gold focus:outline-none">
+              <button @click="refreshInvoiceNo" class="px-2.5 py-1.5 rounded-xl bg-gusto-bg border border-gusto-border text-xs text-neutral-300 hover:text-gusto-gold" title="New Invoice No">🔄</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] text-neutral-400 mb-1">Event Code</label>
+            <input v-model="invoice.eventCode" type="text" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs font-mono text-white focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] text-neutral-400 mb-1">Invoice Date (English)</label>
+            <input v-model="invoice.date" type="text" placeholder="16 March 2026" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] text-neutral-400 mb-1">ATTENTION TO (Contact Name & Email)</label>
+            <textarea v-model="invoice.attentionTo" rows="2" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[10px] text-neutral-400 mb-1">ISSUED TO (Client Company & Billing Address)</label>
+            <textarea v-model="invoice.issuedTo" rows="2" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Editable Invoice Line Items -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-neutral-200">{{ t('發票收費項目明細 (英文描述及金額)', 'Invoice Line Items (English Only)') }}</span>
+            <button @click="addInvoiceItem" class="text-xs px-2.5 py-1 rounded-lg bg-gusto-gold/15 text-gusto-gold border border-gusto-gold/40 hover:bg-gusto-gold hover:text-black font-semibold">
+              ＋ {{ t('新增項目行', 'Add Line Item') }}
+            </button>
+          </div>
+
+          <div
+            v-for="(line, idx) in invoice.items"
+            :key="line.id || idx"
+            class="bg-gusto-bg border border-gusto-border rounded-xl p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+            <div class="sm:col-span-4">
+              <label class="block text-[10px] text-neutral-500 mb-0.5">Category / Title</label>
+              <input v-model="line.title" type="text" placeholder="e.g. Manpower Service" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none">
+            </div>
+            <div class="sm:col-span-5">
+              <label class="block text-[10px] text-neutral-500 mb-0.5">Sub-details (Optional, 1 per line)</label>
+              <textarea v-model="line.details" rows="2" placeholder="e.g. food box x2&#10;cooler box x4" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-lg px-2.5 py-1 text-xs text-neutral-300 focus:outline-none"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] text-neutral-500 mb-0.5">Amount (HKD)</label>
+              <input v-model.number="line.amount" type="number" step="0.01" class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-gusto-gold focus:outline-none">
+            </div>
+            <div class="sm:col-span-1 flex sm:justify-end sm:pt-5">
+              <button @click="removeInvoiceItem(idx)" class="text-neutral-500 hover:text-rose-400 px-2 py-1 text-xs">✕</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OFFICIAL A4 INVOICE SHEET (Replicating Invoice 120605_r1.pdf) -->
+    <div
+      ref="invoiceSheetRef"
+      id="official-invoice-sheet"
+      class="a4-sheet bg-white text-neutral-900 rounded-2xl p-8 sm:p-14 shadow-2xl border border-neutral-300 font-sans flex flex-col justify-between min-h-[1040px]">
+
+      <div class="space-y-8">
+        <!-- Top Row: Brand & Company Address (Left) vs INVOICE Title & Metadata Table (Right) -->
+        <div class="flex flex-col sm:flex-row justify-between items-start gap-6">
+          <!-- Left Brand -->
+          <div class="space-y-3">
+            <div>
+              <h1 class="font-serif text-3xl sm:text-4xl font-black tracking-widest text-neutral-900 leading-none">GUSTO</h1>
+              <p class="text-[11px] font-bold tracking-[0.35em] uppercase text-neutral-800 mt-1">C A T E R I N G</p>
+            </div>
+            <div class="text-xs text-neutral-700 leading-relaxed pt-1">
+              <p class="font-bold text-neutral-900">{{ toEnglishQuoteText(sender.company, 'GUSTO CATERING LIMITED') }}</p>
+              <p>Unit 1213, 12/F, Block B, Delya Industrial Centre,</p>
+              <p>7 Shek Pai Tau Road, Tuen Mun, N.T., Hong Kong</p>
+            </div>
+          </div>
+
+          <!-- Right INVOICE Heading & Meta Grid -->
+          <div class="w-full sm:w-auto sm:min-w-[270px] space-y-4">
+            <h2 class="text-3xl sm:text-4xl font-light tracking-[0.22em] text-neutral-900 sm:text-right uppercase">
+              INVOICE
+            </h2>
+            <table class="w-full text-xs border-collapse">
+              <tbody>
+                <tr class="border-b border-neutral-200">
+                  <td class="py-1.5 pr-4 font-bold text-neutral-600 uppercase tracking-wider">EVENT CODE:</td>
+                  <td class="py-1.5 text-right font-mono font-bold text-neutral-900">{{ toEnglishQuoteText(invoice.eventCode, 'GC-QUOTE') }}</td>
+                </tr>
+                <tr class="border-b border-neutral-200">
+                  <td class="py-1.5 pr-4 font-bold text-neutral-600 uppercase tracking-wider">INVOICE NO:</td>
+                  <td class="py-1.5 text-right font-mono font-bold text-neutral-900">{{ toEnglishQuoteText(invoice.invoiceNo, '120605') }}</td>
+                </tr>
+                <tr class="border-b border-neutral-200">
+                  <td class="py-1.5 pr-4 font-bold text-neutral-600 uppercase tracking-wider">DATE:</td>
+                  <td class="py-1.5 text-right font-medium text-neutral-900">{{ toEnglishQuoteText(invoice.date, todayFormatted) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Middle Row: ISSUED TO & ATTENTION TO (Left) vs PAY TO Bank Detail (Right) -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 pt-2 text-xs">
+          <!-- Left: ISSUED TO + ATTENTION TO -->
+          <div class="sm:col-span-7 space-y-4">
+            <div>
+              <p class="font-bold text-neutral-900 uppercase tracking-wider text-[11px] mb-1">ISSUED TO:</p>
+              <p class="text-neutral-800 whitespace-pre-line leading-relaxed uppercase font-medium">
+                {{ toEnglishQuoteText(invoice.issuedTo, 'CLIENT COMPANY LIMITED, HONG KONG') }}
+              </p>
+            </div>
+            <div>
+              <p class="font-bold text-neutral-900 uppercase tracking-wider text-[11px] mb-1">ATTENTION TO:</p>
+              <p class="text-neutral-800 whitespace-pre-line leading-relaxed">
+                {{ toEnglishQuoteText(invoice.attentionTo, 'Valued Client') }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Right: PAY TO -->
+          <div class="sm:col-span-5 sm:pl-4">
+            <p class="font-bold text-neutral-900 uppercase tracking-wider text-[11px] mb-1.5">PAY TO:</p>
+            <div class="text-neutral-800 space-y-1 leading-relaxed bg-neutral-50 p-3.5 rounded-lg border border-neutral-200">
+              <p class="font-semibold text-neutral-700">Bank detail:</p>
+              <p><span class="text-neutral-600">Company Name:</span> <strong class="text-neutral-900">{{ toEnglishQuoteText(sender.company, 'GUSTO CATERING LIMITED') }}</strong></p>
+              <p><span class="text-neutral-600">Bank:</span> <strong class="text-neutral-900">Chiyu Banking Corporation</strong></p>
+              <p><span class="text-neutral-600">Account:</span> <strong class="font-mono text-neutral-900">039-748-1-021692-5</strong></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main DESCRIPTION | TOTAL Table -->
+        <div class="pt-4">
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="border-t-2 border-b-2 border-neutral-900 bg-neutral-50">
+                <th class="py-3 px-3 text-left font-bold uppercase tracking-widest text-neutral-900">DESCRIPTION</th>
+                <th class="py-3 px-3 text-right font-bold uppercase tracking-widest text-neutral-900 w-36">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(line, idx) in invoice.items"
+                :key="line.id || idx"
+                class="border-b border-neutral-200 align-top">
+                <td class="py-3.5 px-3">
+                  <div class="font-bold text-neutral-900 text-[13px]">
+                    {{ toEnglishQuoteText(line.title, 'Catering Service') }}
+                  </div>
+                  <div
+                    v-if="toEnglishQuoteText(line.details)"
+                    class="text-neutral-600 whitespace-pre-line mt-1 pl-2 leading-relaxed text-[11px]">
+                    {{ toEnglishQuoteText(line.details) }}
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 text-right font-mono font-semibold text-neutral-900 text-[13px] whitespace-nowrap">
+                  HKD{{ formatCurrency(line.amount) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- SUBTOTAL & TOTAL Right-Aligned Summary -->
+          <div class="flex justify-end pt-4">
+            <div class="w-full sm:w-72 text-xs">
+              <div class="flex justify-between items-center py-2 px-3 border-b border-neutral-200">
+                <span class="font-bold uppercase tracking-wider text-neutral-600">SUBTOTAL</span>
+                <span class="font-mono font-bold text-neutral-900">HKD{{ formatCurrency(invoiceSubtotal) }}</span>
+              </div>
+              <div class="flex justify-between items-center py-2.5 px-3 border-b-2 border-neutral-900 bg-neutral-100">
+                <span class="font-black uppercase tracking-widest text-neutral-900 text-sm">TOTAL</span>
+                <span class="font-mono font-black text-neutral-900 text-sm">HKD{{ formatCurrency(invoiceSubtotal) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Centered Brand Footer (Matching Invoice 120605_r1.pdf) -->
+      <div class="pt-12 pb-2 text-center">
+        <div class="font-serif text-xl font-black tracking-widest text-neutral-900 leading-none">GUSTO</div>
+        <div class="text-[9px] font-bold tracking-[0.35em] uppercase text-neutral-700 mt-1">C A T E R I N G</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 3: QUOTE ARCHIVE VIEW                                             -->
+  <!-- ===================================================================== -->
+  <main v-if="currentTab === 'history'" class="max-w-5xl mx-auto space-y-4">
+    <!-- Cross-Device Cloud Sync Panel -->
+    <section class="bg-gradient-to-r from-gusto-elevated via-gusto-surface to-gusto-elevated border border-gusto-gold/40 rounded-2xl p-4 sm:p-5 space-y-3 gold-ring">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-white flex items-center space-x-2">
+            <span>☁️</span>
+            <span>{{ t('跨手機 / 多裝置雲端同步中心 (Cloud Sync)', 'Cross-Device Cloud Sync') }}</span>
+          </h3>
+          <p class="text-[11px] text-neutral-400 mt-0.5">
+            {{ t('在不同手機（如 Samsung / iPhone）輸入同一個「雲端同步碼」，或直接複製專屬同步網址開啟，即可即時共享所有報價紀錄與發件人資料。', 'Use the same Sync Room ID or open the Sync Link on any phone to share all saved quotes & sender profiles.') }}
+          </p>
+        </div>
+        <span
+          :class="cloudRoomId ? 'bg-emerald-950 text-emerald-400 border-emerald-700/50' : 'bg-amber-950/70 text-amber-300 border-amber-700/50'"
+          class="text-[11px] px-2.5 py-1 rounded-full border font-mono font-semibold">
+          {{ isSyncing ? '🔄 同步中...' : (cloudRoomId ? '● 雲端已連線' : '○ 未綁定雲端房間') }}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center pt-1">
+        <div class="sm:col-span-5">
+          <input
+            v-model="cloudRoomInput"
+            type="text"
+            :placeholder="t('貼上其他手機的雲端同步碼...', 'Paste Cloud Sync ID from another phone...')"
+            class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs font-mono text-gusto-gold focus:outline-none">
+        </div>
+        <div class="sm:col-span-7 flex flex-wrap gap-2">
+          <button
+            @click="connectOrCreateCloudRoom"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gusto-gold hover:bg-gusto-goldLight text-black transition-all">
+            {{ cloudRoomInput && cloudRoomInput.trim() !== cloudRoomId ? t('🔗 連線至此同步碼', 'Connect Room') : (cloudRoomId ? t('🔄 立即雙向同步', 'Sync Now') : t('✨ 建立雲端同步碼', 'Create Sync Room')) }}
+          </button>
+          <button
+            v-if="cloudRoomId"
+            @click="copyCloudSyncLink"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-800/80 hover:bg-emerald-700 text-white transition-all">
+            📲 {{ t('複製跨手機一鍵同步網址', 'Copy Cross-Device Link') }}
+          </button>
+          <button
+            v-if="cloudRoomId"
+            @click="copyCloudRoomId"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-gusto-bg hover:bg-neutral-900 text-neutral-300 border border-gusto-border">
+            📋 {{ t('複製同步碼', 'Copy ID') }}
+          </button>
+        </div>
+      </div>
+      <div v-if="lastSyncTime" class="text-[10px] font-mono text-neutral-500">
+        {{ t('最後雲端同步時間', 'Last synced') }}: {{ lastSyncTime }} · ID: {{ cloudRoomId }}
+      </div>
+    </section>
+
+    <div class="bg-gusto-surface border border-gusto-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <input
+        v-model="historySearch"
+        type="text"
+        :placeholder="t('搜尋專案編號、客戶或場地...', 'Search code, client, venue...')"
+        class="flex-1 min-w-[220px] bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none">
+      <button
+        v-if="quoteHistory.length > 0"
+        @click="clearAllHistory"
+        class="text-xs text-rose-400 hover:text-rose-300 px-3 py-2 rounded-xl border border-rose-900/50 hover:border-rose-700">
+        {{ t('清空全部', 'Clear All') }}
+      </button>
+    </div>
+
+    <div v-if="filteredHistory.length === 0" class="bg-gusto-surface border border-gusto-border rounded-2xl p-12 text-center text-neutral-500 space-y-2">
+      <div class="text-4xl">🗂️</div>
+      <div class="text-sm font-semibold">{{ t('暫無儲存的報價紀錄', 'No saved quotes yet') }}</div>
+      <p class="text-xs">{{ t('在計算器點擊「儲存紀錄」即可存檔並隨時匯出 Word。', 'Click "Save" in Cost Studio to archive quotes here.') }}</p>
+    </div>
+
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div
+        v-for="item in filteredHistory"
+        :key="item.id"
+        class="bg-gusto-surface border border-gusto-border hover:border-gusto-gold/50 rounded-2xl p-4 sm:p-5 space-y-3 transition-all">
+        <div class="flex justify-between items-start">
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-gusto-bg text-gusto-gold border border-gusto-gold/40">
+                {{ item.eventCode }}
+              </span>
+              <span class="px-2 py-0.5 rounded text-[10px] bg-gusto-elevated text-neutral-300">
+                {{ getFormatLabel(item.eventFormat) }}
+              </span>
+            </div>
+            <h3 class="font-bold text-white text-base font-serif">{{ item.projectName }}</h3>
+            <div class="text-[11px] text-neutral-400">
+              👤 {{ item.clientName || 'Client' }} <span v-if="item.clientCompany">({{ item.clientCompany }})</span>
+            </div>
+            <div class="font-mono text-[10px] text-neutral-500">
+              📅 {{ item.eventDate || item.savedAt }} · 📍 {{ item.eventVenue || 'TBD' }} · 👥 {{ item.guestCount }} Pax
+            </div>
+          </div>
+          <button @click="deleteHistoryItem(item.id)" class="text-neutral-500 hover:text-rose-400 p-1 text-xs">✕</button>
+        </div>
+
+        <div class="bg-gusto-bg p-3 rounded-xl border border-gusto-border grid grid-cols-2 gap-2 font-mono">
+          <div>
+            <div class="text-[10px] text-neutral-400 font-sans">{{ t('報價總額', 'Total') }}</div>
+            <div class="text-sm font-bold text-gusto-gold">HK$ {{ formatNumber(item.suggestedPrice) }}</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-neutral-400 font-sans">{{ t('每位均價', 'Per Pax') }}</div>
+            <div class="text-sm font-bold text-neutral-200">HK$ {{ formatNumber(item.perGuestPrice) }}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5 pt-1">
+          <button
+            @click="restoreQuoteFromHistory(item)"
+            class="bg-gusto-elevated hover:bg-neutral-800 text-gusto-gold text-xs font-semibold py-2 px-1.5 rounded-xl border border-gusto-border">
+            ↺ {{ t('載入', 'Load') }}
+          </button>
+          <button
+            @click="exportHistoryItemWord(item)"
+            class="bg-gusto-gold/90 hover:bg-gusto-gold text-black text-xs font-bold py-2 px-1.5 rounded-xl">
+            📝 Word
+          </button>
+          <button
+            @click="createInvoiceFromHistory(item)"
+            class="bg-sky-800/90 hover:bg-sky-700 text-white text-xs font-bold py-2 px-1.5 rounded-xl">
+            🧾 Invoice
+          </button>
+          <button
+            @click="copyHistoryQuoteWhatsApp(item)"
+            class="bg-emerald-800/80 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-1.5 rounded-xl">
+            📲 WA
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TOAST NOTIFICATION -->
+  <transition
+    enter-active-class="transition duration-300 ease-out"
+    enter-from-class="transform translate-y-6 opacity-0"
+    enter-to-class="transform translate-y-0 opacity-100"
+    leave-active-class="transition duration-200 ease-in"
+    leave-from-class="transform translate-y-0 opacity-100"
+    leave-to-class="transform translate-y-6 opacity-0">
+    <div
+      v-if="toastMessage"
+      class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-gusto-elevated border border-gusto-gold text-gusto-goldLight px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-2xl flex items-center space-x-2">
+      <span>✨</span>
+      <span>{{ toastMessage }}</span>
+    </div>
+  </transition>
+
+</div>
+
+<script>
+  const { createApp, ref, computed, watch, onMounted } = Vue;
+
+  const STORAGE_PROJECT = 'gusto_catering_project_v4';
+  const STORAGE_SENDER = 'gusto_sender_profile_v4';
+  const STORAGE_UNIVERSAL_TEMPLATE = 'gusto_universal_default_v4';
+  const STORAGE_HISTORY = 'gusto_catering_history_v4';
+  const STORAGE_LANG = 'gusto_lang_pref_v4';
+  const STORAGE_CLOUD_ROOM = 'gusto_cloud_room_id_v4';
+
+  const gustoFactoryCategories = [
+    {
+      id: 'food',
+      icon: '🥩',
+      title: '精緻餐飲 食物',
+      titleEn: 'Gourmet Food Selection',
+      desc: 'Canapes 手工指食、Buffet 自助主菜、Desserts 法式甜點',
+      descEn: 'Canapes, Buffet & Artisanal Desserts',
+      isOpen: true,
+      margin: 40,
+      subItems: [
+        { id: 'f1', name: 'Canapes (冷熱精選小點)', calcMode: 'unit', qty: 250, unit: '件', unitCost: 15, directTotal: 3750 },
+        { id: 'f2', name: 'Buffet (主菜熱盤及主食配菜)', calcMode: 'unit', qty: 50, unit: '位', unitCost: 95, directTotal: 4750 },
+        { id: 'f3', name: 'Desserts (精緻法式甜品塔)', calcMode: 'unit', qty: 120, unit: '件', unitCost: 12, directTotal: 1440 }
+      ]
+    },
+    {
+      id: 'beverage',
+      icon: '🍾',
+      title: '特色酒水 飲品',
+      titleEn: 'Curated Beverage & Bar',
+      desc: 'Soft drinks, Wine, Champagne, Mocktail, Cocktail, Coffee & Tea',
+      descEn: 'Soft drinks, Wine, Champagne, Mocktail, Cocktail, Coffee & Tea',
+      isOpen: true,
+      margin: 50,
+      subItems: [
+        { id: 'b1', name: 'Soft drinks (汽水、果汁及氣泡水)', calcMode: 'unit', qty: 100, unit: '罐', unitCost: 5, directTotal: 500 },
+        { id: 'b2', name: 'Wine (特選紅白葡萄酒)', calcMode: 'unit', qty: 12, unit: '支', unitCost: 75, directTotal: 900 },
+        { id: 'b3', name: 'Champagne (祝酒香檳及氣泡酒)', calcMode: 'unit', qty: 6, unit: '支', unitCost: 180, directTotal: 1080 },
+        { id: 'b4', name: 'Mocktail (特調無酒精飲品)', calcMode: 'unit', qty: 40, unit: '杯', unitCost: 8, directTotal: 320 },
+        { id: 'b5', name: 'Cocktail (經典調酒及基酒消耗)', calcMode: 'unit', qty: 50, unit: '杯', unitCost: 16, directTotal: 800 },
+        { id: 'b6', name: 'Coffee & Tea (現磨咖啡及精品茶包)', calcMode: 'total', qty: 50, unit: '位', unitCost: 7, directTotal: 350 }
+      ]
+    },
+    {
+      id: 'labor',
+      icon: '👨‍🍳',
+      title: '現場及備餐 人力',
+      titleEn: 'Culinary & Service Labor',
+      desc: 'Waiters, Chef prep, Chef on-site, Supervisor',
+      descEn: 'Waiters, Chef prep, Chef on-site, Supervisor',
+      isOpen: true,
+      margin: 25,
+      subItems: [
+        { id: 'l1', name: 'Waiters (宴會侍應服務員)', calcMode: 'unit', qty: 16, unit: '小時', unitCost: 100, directTotal: 1600 },
+        { id: 'l2', name: 'Chef prep (中央廚房前置備餐主廚)', calcMode: 'unit', qty: 12, unit: '小時', unitCost: 130, directTotal: 1560 },
+        { id: 'l3', name: 'Chef on-site (現場即席烹調主廚)', calcMode: 'unit', qty: 6, unit: '小時', unitCost: 150, directTotal: 900 },
+        { id: 'l4', name: 'Event Supervisor (現場營運主管)', calcMode: 'unit', qty: 5, unit: '小時', unitCost: 140, directTotal: 700 }
+      ]
+    },
+    {
+      id: 'logistics',
+      icon: '🚐',
+      title: '運輸及物流',
+      titleEn: 'Refrigerated Logistics',
+      desc: '冷藏客貨車包車、隧道過橋費、現場泊車費',
+      descEn: 'Chilled van dispatch, tunnel tolls & parking',
+      isOpen: false,
+      margin: 15,
+      subItems: [
+        { id: 't1', name: '冷藏貨車專車往返 (來回運送)', calcMode: 'total', qty: 1, unit: '趟', unitCost: 950, directTotal: 950 },
+        { id: 't2', name: '過海隧道費及泊車上落貨費', calcMode: 'total', qty: 1, unit: '次', unitCost: 250, directTotal: 250 }
+      ]
+    },
+    {
+      id: 'sundries',
+      icon: '📦',
+      title: '器皿租賃及雜項',
+      titleEn: 'Equipment & Sundries',
+      desc: '保溫爐、高腳杯租賃折舊、環保餐具與損耗 Buffer',
+      descEn: 'Chafing dishes, glassware rentals & contingency',
+      isOpen: false,
+      margin: 20,
+      subItems: [
+        { id: 's1', name: '保溫爐具、燃料膏及器皿租借損耗', calcMode: 'total', qty: 1, unit: '套', unitCost: 650, directTotal: 650 },
+        { id: 's2', name: '環保甘蔗渣餐具、餐巾及手套耗材', calcMode: 'unit', qty: 50, unit: '套', unitCost: 7, directTotal: 350 },
+        { id: 's3', name: '現場突發應急損耗預留金 (Buffer)', calcMode: 'total', qty: 1, unit: '筆', unitCost: 400, directTotal: 400 }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // ZERO-DEPENDENCY PURE JS OOXML (.DOCX) GENERATOR
+  // Produces 100% Microsoft Word / WPS / Pages / Google Docs compliant .docx
+  // =========================================================================
+  const PureDocxEngine = (() => {
+    const encoder = new TextEncoder();
+
+    // Standard CRC-32 lookup table
+    const crcTable = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c;
+      }
+      return table;
+    })();
+
+    const crc32 = (bytes) => {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    };
+
+    // Build an uncompressed (STORE) valid ZIP archive in memory
+    const buildZipBlob = (files) => {
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const file of files) {
+        const nameBytes = encoder.encode(file.name);
+        const dataBytes = typeof file.content === 'string' ? encoder.encode(file.content) : file.content;
+        const crc = crc32(dataBytes);
+        const size = dataBytes.length;
+
+        // Local File Header (30 bytes + name)
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(localHeader.buffer);
+        lv.setUint32(0, 0x04034b50, true); // Local file header signature
+        lv.setUint16(4, 20, true);         // Version needed (2.0)
+        lv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
+        lv.setUint16(8, 0, true);          // Compression method: 0 (STORE)
+        lv.setUint16(10, 0, true);         // Mod time
+        lv.setUint16(12, 0x0021, true);    // Mod date
+        lv.setUint32(14, crc, true);       // CRC-32
+        lv.setUint32(18, size, true);      // Compressed size
+        lv.setUint32(22, size, true);      // Uncompressed size
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        localHeader.set(nameBytes, 30);
+
+        localParts.push(localHeader, dataBytes);
+
+        // Central Directory Header (46 bytes + name)
+        const centralHeader = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(centralHeader.buffer);
+        cv.setUint32(0, 0x02014b50, true); // Central dir signature
+        cv.setUint16(4, 20, true);         // Version made by
+        cv.setUint16(6, 20, true);         // Version needed
+        cv.setUint16(8, 0x0800, true);     // UTF-8 flag
+        cv.setUint16(10, 0, true);         // STORE
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0x0021, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);    // Relative offset of local header
+        centralHeader.set(nameBytes, 46);
+
+        centralParts.push(centralHeader);
+        offset += localHeader.length + size;
+      }
+
+      const centralDirOffset = offset;
+      let centralDirSize = 0;
+      for (const cp of centralParts) centralDirSize += cp.length;
+
+      // End of Central Directory Record (22 bytes)
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralDirSize, true);
+      ev.setUint32(16, centralDirOffset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+    };
+
+    const escXml = (str) => String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+
+    const wRun = (text, opts = {}) => {
+      const rPr = [];
+      const font = opts.font || 'Calibri';
+      rPr.push(`<w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:eastAsia="Microsoft JhengHei"/>`);
+      if (opts.bold) rPr.push('<w:b/>');
+      if (opts.italic) rPr.push('<w:i/>');
+      if (opts.color) rPr.push(`<w:color w:val="${opts.color}"/>`);
+      const sz = opts.size || 20; // half-points (20 = 10pt)
+      rPr.push(`<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`);
+      return `<w:r><w:rPr>${rPr.join('')}</w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
+    };
+
+    const wPara = (runsXml, opts = {}) => {
+      const pPr = [];
+      if (opts.align) pPr.push(`<w:jc w:val="${opts.align}"/>`);
+      const before = opts.before ?? 0;
+      const after = opts.after ?? 60;
+      const line = opts.line ?? 260;
+      pPr.push(`<w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>`);
+      if (opts.indentLeft) pPr.push(`<w:ind w:left="${opts.indentLeft}"/>`);
+      if (opts.borderBottom) {
+        pPr.push(`<w:pBdr><w:bottom w:val="single" w:sz="${opts.borderBottomSz || 8}" w:space="4" w:color="${opts.borderBottomColor || '111111'}"/></w:pBdr>`);
+      }
+      if (opts.borderTop) {
+        pPr.push(`<w:pBdr><w:top w:val="single" w:sz="${opts.borderTopSz || 8}" w:space="4" w:color="${opts.borderTopColor || '111111'}"/></w:pBdr>`);
+      }
+      return `<w:p><w:pPr>${pPr.join('')}</w:pPr>${runsXml}</w:p>`;
+    };
+
+    const wCell = (paragraphsXml, widthDxa, opts = {}) => {
+      const tcPr = [`<w:tcW w:w="${widthDxa}" w:type="dxa"/>`];
+      if (opts.fill) {
+        tcPr.push(`<w:shd w:val="clear" w:color="auto" w:fill="${opts.fill}"/>`);
+      }
+      if (opts.vAlign) {
+        tcPr.push(`<w:vAlign w:val="${opts.vAlign}"/>`);
+      }
+      const bColor = opts.borderColor || 'D1D5DB';
+      const bSz = opts.noBorder ? 0 : (opts.borderSz || 4);
+      const bVal = opts.noBorder ? 'none' : 'single';
+      const topB = opts.topBorder || `<w:top w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bColor}"/>`;
+      const botB = opts.bottomBorder || `<w:bottom w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bColor}"/>`;
+      const leftB = opts.leftBorder || `<w:left w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bColor}"/>`;
+      const rightB = opts.rightBorder || `<w:right w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bColor}"/>`;
+      tcPr.push(`<w:tcBorders>${topB}${botB}${leftB}${rightB}</w:tcBorders>`);
+      tcPr.push(`<w:tcMar><w:top w:w="${opts.padY ?? 90}" w:type="dxa"/><w:bottom w:w="${opts.padY ?? 90}" w:type="dxa"/><w:left w:w="${opts.padX ?? 140}" w:type="dxa"/><w:right w:w="${opts.padX ?? 140}" w:type="dxa"/></w:tcMar>`);
+      return `<w:tc><w:tcPr>${tcPr.join('')}</w:tcPr>${paragraphsXml}</w:tc>`;
+    };
+
+    const wTable = (colWidthsDxa, rowsXml, opts = {}) => {
+      const totalW = colWidthsDxa.reduce((a, b) => a + b, 0);
+      const gridCols = colWidthsDxa.map(w => `<w:gridCol w:w="${w}"/>`).join('');
+      const bVal = opts.noOuterBorder ? 'none' : 'single';
+      const bSz = opts.noOuterBorder ? 0 : 4;
+      const bCol = opts.borderColor || 'D1D5DB';
+      return `<w:tbl>
+        <w:tblPr>
+          <w:tblW w:w="${totalW}" w:type="dxa"/>
+          <w:tblBorders>
+            <w:top w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bCol}"/>
+            <w:left w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bCol}"/>
+            <w:bottom w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bCol}"/>
+            <w:right w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bCol}"/>
+            <w:insideH w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bCol}"/>
+            <w:insideV w:val="${bVal}" w:sz="${bSz}" w:space="0" w:color="${bCol}"/>
+          </w:tblBorders>
+          <w:tblLayout w:type="fixed"/>
+        </w:tblPr>
+        <w:tblGrid>${gridCols}</w:tblGrid>
+        ${rowsXml}
+      </w:tbl>`;
+    };
+
+    const generateQuotationDocx = (data) => {
+      // Printable A4 width = 11906 - 1080*2 = 9746 dxa
+      const W = 9746;
+
+      // 1. Header Table (Page 1)
+      const darkBot = '<w:bottom w:val="single" w:sz="16" w:space="0" w:color="111111"/>';
+      const noneB = '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>';
+      const headerRow = `<w:tr>
+        ${wCell(
+          wPara(wRun('GUSTO', { font: 'Georgia', bold: true, size: 48, color: '111111' }), { after: 20 }) +
+          wPara(wRun('C A T E R I N G', { bold: true, size: 18, color: '374151' }), { after: 0 }),
+          3500,
+          { noBorder: true, bottomBorder: darkBot, padX: 0, padY: 80 }
+        )}
+        ${wCell(
+          wPara(wRun('GUSTO CATERING LIMITED', { bold: true, size: 21, color: '111111' }), { align: 'right', after: 20 }) +
+          wPara(wRun('Unit 1213, 12/F, Block B, Delya Industrial Centre, 7 Shek Pai Tau Road, Tuen Mun, N.T., Hong Kong', { size: 16, color: '4B5563' }), { align: 'right', after: 20 }) +
+          wPara(wRun('Email: info@gustocateringhk.com  |  Tel: +852 6331 2668', { size: 16, color: '4B5563' }), { align: 'right', after: 0 }),
+          6246,
+          { noBorder: true, bottomBorder: darkBot, padX: 0, padY: 80 }
+        )}
+      </w:tr>`;
+      const headerTable = wTable([3500, 6246], headerRow, { noOuterBorder: true });
+
+      // 2. Client & Sender Metadata Box
+      const metaRow = `<w:tr>
+        ${wCell(
+          wPara(wRun('TO: ', { bold: true, size: 18, color: '6B7280' }) + wRun(data.clientName || 'Valued Client', { bold: true, size: 19, color: '111111' }), { after: 30 }) +
+          wPara(wRun('EMAIL: ', { bold: true, size: 18, color: '6B7280' }) + wRun(data.clientEmail || 'client@company.com', { size: 18, color: '1F2937' }), { after: 30 }) +
+          wPara(wRun('TEL: ', { bold: true, size: 18, color: '6B7280' }) + wRun(data.clientPhone || 'TBD', { size: 18, color: '1F2937' }), { after: 40 }) +
+          wPara(wRun('COMPANY: ', { bold: true, size: 18, color: '6B7280' }) + wRun(data.clientCompany || 'Private Event', { bold: true, size: 19, color: '111111' }), { after: 0 }),
+          4873,
+          { fill: 'F9FAFB', padX: 150, padY: 110 }
+        )}
+        ${wCell(
+          wPara(wRun('FROM: ', { bold: true, size: 18, color: '6B7280' }) + wRun(data.senderName || 'Jason Tam', { bold: true, size: 19, color: '111111' }), { after: 30 }) +
+          wPara(wRun('EMAIL: ', { bold: true, size: 18, color: '6B7280' }) + wRun(data.senderEmail || 'jasontam@gustocateringhk.com', { size: 18, color: '1F2937' }), { after: 30 }) +
+          wPara(wRun('TEL: ', { bold: true, size: 18, color: '6B7280' }) + wRun(data.senderPhone || '6331 2668 / 9304 1440', { size: 18, color: '1F2937' }), { after: 40 }) +
+          wPara(wRun('QUOTE DATE: ', { bold: true, size: 18, color: '6B7280' }) + wRun(data.quoteDate, { size: 18, color: '1F2937' }), { after: 0 }),
+          4873,
+          { fill: 'F9FAFB', padX: 150, padY: 110 }
+        )}
+      </w:tr>`;
+      const metaTable = wTable([4873, 4873], metaRow);
+
+      // 3. Event Specs Table
+      const specPairs = [
+        ['Event Code:', data.eventCode, false],
+        ['Event Name:', data.eventName, false],
+        ['Event Segment:', 'Outside Catering', false],
+        ['Event Address / Venue:', data.eventVenue, false],
+        ['Event Date (Day):', data.eventDate, false],
+        ['Event Time:', data.eventTime, false],
+        ['Serving Format:', `${data.formatLabel} / Station`, false],
+        ['Set up / Dismantle time:', 'Set up: 2 hours prior | Dismantle: Post event', false],
+        ['No. of Guest:', `${data.guestCount} pax`, false],
+        ['Package Price:', data.totalAmountStr, false],
+        ['Total Amount:', data.totalAmountStr, true],
+        ['Billing Address:', data.clientAddress, false]
+      ];
+      const specRows = specPairs.map(([lbl, val, hi]) => `<w:tr>
+        ${wCell(wPara(wRun(lbl, { bold: true, size: 19, color: '1F2937' }), { after: 0 }), 3300, { fill: 'F3F4F6', padY: 85 })}
+        ${wCell(wPara(wRun(val, { bold: hi, size: hi ? 21 : 19, color: '111111' }), { after: 0 }), 6446, { fill: hi ? 'FFFBEB' : undefined, padY: 85 })}
+      </w:tr>`).join('');
+      const specTable = wTable([3300, 6446], specRows);
+
+      const stripZh = (s, fb = '') => {
+        if (!s) return fb;
+        const c = String(s)
+          .replace(/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]+/g, '')
+          .replace(/[（(]\s*[、,，/\-&·\s]*\s*[）)]/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+        return c || fb;
+      };
+
+      // Helper for bullet items on Page 2 (English only)
+      const buildBullets = (items, fallbackText, defaultUnit) => {
+        if (!items || items.length === 0) {
+          return wPara(wRun(`•  ${fallbackText}`, { size: 19, color: '111111' }), { indentLeft: 260, after: 40 });
+        }
+        return items.map(it => {
+          const cleanName = stripZh(it.name, fallbackText);
+          const cleanUnit = stripZh(it.unit, defaultUnit);
+          const qtyPart = (it.calcMode === 'unit' && it.qty)
+            ? wRun(`  (${it.qty} ${cleanUnit})`, { size: 19, color: '4B5563' })
+            : '';
+          return wPara(
+            wRun(`•  ${cleanName}`, { bold: true, size: 19, color: '111111' }) + qtyPart,
+            { indentLeft: 260, after: 40 }
+          );
+        }).join('');
+      };
+
+      // Terms Table (Page 2)
+      const termsRows = [
+        ['Final Numbers:', wRun('Invoices are based on final numbers confirmed not later than 7 working days before the event. Should numbers decrease within 7 working days, the higher original figure will be charged.', { size: 18, color: '374151' })],
+        ['Deposit:', wRun('A non-refundable deposit of ', { size: 18, color: '374151' }) + wRun(data.depositStr, { bold: true, size: 18, color: '111111' }) + wRun(' (representing 40% of the expected total spending) is required on or before 10 working days prior to the event date to reserve function slots.', { size: 18, color: '374151' })],
+        ['Payment & Bank:', wRun('Final bill to be settled within 14 days after completion. ', { size: 18, color: '374151' }) + wRun('Chiyu Banking Corporation : 039-748-1-021692-5', { bold: true, size: 18, color: '111111' }) + wRun(' / Beneficiary: ', { size: 18, color: '374151' }) + wRun('GUSTO CATERING LIMITED', { bold: true, size: 18, color: '111111' }) + wRun('.', { size: 18, color: '374151' })]
+      ].map(([title, bodyRuns]) => `<w:tr>
+        ${wCell(wPara(wRun(title, { bold: true, size: 18, color: '111111' }), { after: 0 }), 2500, { fill: 'F9FAFB', padY: 85 })}
+        ${wCell(wPara(bodyRuns, { after: 0 }), 7246, { padY: 85 })}
+      </w:tr>`).join('');
+      const termsTable = wTable([2500, 7246], termsRows);
+
+      // Cancellation Table (Page 3)
+      const cancelRows = `
+        <w:tr>
+          ${wCell(wPara(wRun('Cancellation Period', { bold: true, size: 18, color: '111111' }), { after: 0 }), 5400, { fill: 'F3F4F6', padY: 85 })}
+          ${wCell(wPara(wRun('Cancellation Fee', { bold: true, size: 18, color: '111111' }), { after: 0 }), 4346, { fill: 'F3F4F6', padY: 85 })}
+        </w:tr>
+        <w:tr>
+          ${wCell(wPara(wRun('Upon signing to 7 working days prior to date of event', { size: 18, color: '374151' }), { after: 0 }), 5400, { padY: 85 })}
+          ${wCell(wPara(wRun('40% of total expected revenue / Deposit', { bold: true, size: 18, color: '111111' }), { after: 0 }), 4346, { padY: 85 })}
+        </w:tr>
+        <w:tr>
+          ${wCell(wPara(wRun('Within 3 working days prior to date of event', { size: 18, color: '374151' }), { after: 0 }), 5400, { padY: 85 })}
+          ${wCell(wPara(wRun('100% of total expected revenue', { bold: true, size: 18, color: '111111' }), { after: 0 }), 4346, { padY: 85 })}
+        </w:tr>
+      `;
+      const cancelTable = wTable([5400, 4346], cancelRows);
+
+      // Signature Table (Page 3)
+      const topDark = '<w:top w:val="single" w:sz="16" w:space="0" w:color="111111"/>';
+      const sigRow = `<w:tr>
+        ${wCell(
+          wPara(wRun('Yours sincerely,', { bold: true, size: 19, color: '111111' }), { after: 320 }) +
+          wPara(wRun(data.senderName || 'Jason Tam', { font: 'Georgia', bold: true, size: 28, color: '111111' }), { after: 40 }) +
+          wPara(wRun(data.senderName || 'Jason Tam', { bold: true, size: 18, color: '111111' }), { borderTop: true, borderTopSz: 10, before: 40, after: 20 }) +
+          wPara(wRun(data.senderTitle || 'Operation & Sales Manager', { size: 17, color: '4B5563' }), { after: 20 }) +
+          wPara(wRun(data.senderCompany || 'GUSTO CATERING LIMITED', { bold: true, size: 17, color: '374151' }), { after: 0 }),
+          4873,
+          { noBorder: true, topBorder: topDark, padX: 120, padY: 160 }
+        )}
+        ${wCell(
+          wPara(wRun('Confirmed and accepted by:', { bold: true, size: 19, color: '111111' }), { after: 360 }) +
+          wPara(wRun('Authorized Signature', { size: 17, color: '4B5563' }), { borderTop: true, borderTopSz: 6, borderTopColor: '9CA3AF', before: 40, after: 240 }) +
+          wPara(wRun('Company Chop', { size: 17, color: '4B5563' }), { borderTop: true, borderTopSz: 6, borderTopColor: '9CA3AF', before: 40, after: 180 }) +
+          wPara(wRun(data.eventDate && data.eventDate !== 'TBD' ? data.eventDate : ' ', { size: 18, color: '111111' }), { after: 20 }) +
+          wPara(wRun('Date', { size: 17, color: '4B5563' }), { borderTop: true, borderTopSz: 6, borderTopColor: '9CA3AF', before: 20, after: 0 }),
+          4873,
+          { noBorder: true, topBorder: topDark, padX: 180, padY: 160 }
+        )}
+      </w:tr>`;
+      const sigTable = wTable([4873, 4873], sigRow, { noOuterBorder: true });
+
+      const pageBreakXml = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+
+      const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    ${headerTable}
+    ${wPara('', { before: 80, after: 40 })}
+    ${metaTable}
+    ${wPara(wRun(`Quotation for ${data.clientCompany || data.clientName || 'Private Event'}`, { bold: true, size: 24, color: '111111' }), { before: 160, after: 80, borderBottom: true, borderBottomSz: 6, borderBottomColor: 'D1D5DB' })}
+    ${wPara(wRun(`Dear ${data.clientName || 'Valued Client'},`, { bold: true, size: 19, color: '111111' }), { before: 40, after: 60 })}
+    ${wPara(
+      wRun('Thank you for your interest in choosing ', { size: 19, color: '374151' }) +
+      wRun('GUSTO CATERING LIMITED', { bold: true, size: 19, color: '111111' }) +
+      wRun(' as the caterer for your upcoming event. We look forward to making your event a successful and memorable one. Further to your request, we are pleased to propose the following arrangement:', { size: 19, color: '374151' }),
+      { after: 140 }
+    )}
+    ${specTable}
+
+    ${pageBreakXml}
+
+    ${wPara(wRun('THE PACKAGE PRICE WILL BE INCLUSIVE OF THE FOLLOWING:', { bold: true, size: 22, color: '111111' }), { after: 120, borderBottom: true, borderBottomSz: 14 })}
+    ${wPara(wRun('Menu Selection', { bold: true, size: 21, color: '111111' }), { before: 100, after: 60, borderBottom: true, borderBottomSz: 4, borderBottomColor: 'E5E7EB' })}
+    ${wPara(wRun('FOOD', { bold: true, size: 18, color: '1F2937' }), { before: 80, after: 40 })}
+    ${buildBullets(data.foodItems, `Custom Food Menu for ${data.guestCount} pax`, 'pcs')}
+
+    ${wPara(wRun(`BEVERAGE FOR ${data.guestCount} PAX`, { bold: true, size: 18, color: '1F2937' }), { before: 100, after: 40 })}
+    ${buildBullets(data.bevItems, `Beverage Package for ${data.guestCount} pax`, 'units')}
+
+    ${wPara(wRun('Manpower & Service', { bold: true, size: 21, color: '111111' }), { before: 140, after: 60, borderBottom: true, borderBottomSz: 4, borderBottomColor: 'E5E7EB' })}
+    ${buildBullets(data.laborItems, 'Dedicated Culinary & Service Team', 'hours')}
+    ${wPara(wRun('* Additional hour(s) for over-run event will be charged at HK$300.00 per person on an hourly basis. Extension service will be charged after 15 minutes over the proposed ending time.', { italic: true, size: 17, color: '4B5563' }), { before: 60, after: 30 })}
+    ${wPara(wRun('- All service staff dressed in neat black uniform (black shirt, black trouser with black apron).', { size: 18, color: '374151' }), { after: 80 })}
+
+    ${wPara(wRun('TRANSPORTATION:', { bold: true, size: 18, color: '1F2937' }), { before: 80, after: 30 })}
+    ${wPara(wRun('Round trip refrigerated transportation, delivery, on-site setup & post-event dismantle are included.', { size: 18, color: '374151' }), { after: 70 })}
+
+    ${wPara(wRun('UTENSILS & EQUIPMENT:', { bold: true, size: 18, color: '1F2937' }), { before: 60, after: 30 })}
+    ${wPara(wRun('The cost for kitchen equipment, service chafing dishes, all serving utensils, napkins, glassware and back-of-house staging tables are fully included.', { size: 18, color: '374151' }), { after: 120 })}
+
+    ${wPara(wRun('Terms and Conditions:', { bold: true, size: 21, color: '111111' }), { before: 100, after: 80, borderTop: true, borderTopSz: 14 })}
+    ${termsTable}
+
+    ${pageBreakXml}
+
+    ${wPara(wRun('TERMS, WEATHER POLICY & ACCEPTANCE', { bold: true, size: 22, color: '111111' }), { after: 120, borderBottom: true, borderBottomSz: 14 })}
+    ${wPara(wRun('Cancellation Policy:', { bold: true, size: 19, color: '111111' }), { before: 80, after: 60 })}
+    ${cancelTable}
+
+    ${wPara(wRun('Bad Weather:', { bold: true, size: 19, color: '111111' }), { before: 140, after: 40 })}
+    ${wPara(wRun('In case of typhoon signal No. 8 or black rainstorm, the organizer can reschedule another day within ONE month of the original function date. No refund will be arranged for events cancelled due to bad weather.', { size: 18, color: '374151' }), { after: 90 })}
+
+    ${wPara(wRun('Special Remarks:', { bold: true, size: 19, color: '111111' }), { before: 60, after: 40 })}
+    ${wPara(wRun('The organizer is required to provide sufficient electricity power and water supply as well as air-conditioned, accessible and clean venue of suitable size for the service preparation and setup. GUSTO CATERING LIMITED assumes no responsibility for personal items left at event venue.', { size: 18, color: '374151' }), { after: 90 })}
+
+    ${wPara(wRun('Acceptance of Proposal:', { bold: true, size: 19, color: '111111' }), { before: 60, after: 40 })}
+    ${wPara(wRun('If all of the arrangements as outlined on this quotation accurately represent your program, please acknowledge your acceptance by signing this document and return it to us on or before 7 working days.', { size: 18, color: '374151' }), { after: 200 })}
+
+    ${sigTable}
+
+    <w:sectPr>
+      <w:footerReference w:type="default" r:id="rId1"/>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="900" w:right="1080" w:bottom="900" w:left="1080" w:header="540" w:footer="540" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+      const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  ${wPara(
+    wRun('GUSTO CATERING LIMITED · Unit 1213, 12/F, Block B, Delya Industrial Centre, 7 Shek Pai Tau Road, Tuen Mun, N.T. · Tel: +852 6331 2668', { size: 15, color: '6B7280' }),
+    { align: 'center', borderTop: true, borderTopSz: 4, borderTopColor: 'D1D5DB', before: 60, after: 0 }
+  )}
+</w:ftr>`;
+
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+</Types>`;
+
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+      const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Microsoft JhengHei"/>
+        <w:sz w:val="20"/>
+        <w:szCs w:val="20"/>
+      </w:rPr>
+    </w:rPrDefault>
+  </w:docDefaults>
+</w:styles>`;
+
+      return buildZipBlob([
+        { name: '[Content_Types].xml', content: contentTypesXml },
+        { name: '_rels/.rels', content: rootRelsXml },
+        { name: 'word/_rels/document.xml.rels', content: docRelsXml },
+        { name: 'word/styles.xml', content: stylesXml },
+        { name: 'word/footer1.xml', content: footerXml },
+        { name: 'word/document.xml', content: documentXml }
+      ]);
+    };
+
+    const generateInvoiceDocx = (data) => {
+      // Printable A4 width = 11906 - 1080*2 = 9746 dxa
+      const darkTopBot = '<w:top w:val="single" w:sz="14" w:space="0" w:color="111111"/><w:bottom w:val="single" w:sz="14" w:space="0" w:color="111111"/>';
+
+      // Top Brand (Left) + INVOICE & Meta Table (Right)
+      const metaSubRows = [
+        ['EVENT CODE:', data.eventCode],
+        ['INVOICE NO:', data.invoiceNo],
+        ['DATE:', data.date]
+      ].map(([k, v]) => `<w:tr>
+        ${wCell(wPara(wRun(k, { bold: true, size: 18, color: '4B5563' }), { after: 0 }), 1750, { noBorder: true, bottomBorder: '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="E5E7EB"/>', padX: 40, padY: 60 })}
+        ${wCell(wPara(wRun(v, { bold: true, size: 18, color: '111111' }), { align: 'right', after: 0 }), 2050, { noBorder: true, bottomBorder: '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="E5E7EB"/>', padX: 40, padY: 60 })}
+      </w:tr>`).join('');
+      const metaSubTable = wTable([1750, 2050], metaSubRows, { noOuterBorder: true });
+
+      const topHeaderRow = `<w:tr>
+        ${wCell(
+          wPara(wRun('GUSTO', { font: 'Georgia', bold: true, size: 52, color: '111111' }), { after: 20 }) +
+          wPara(wRun('C A T E R I N G', { bold: true, size: 18, color: '1F2937' }), { after: 140 }) +
+          wPara(wRun(data.senderCompany || 'GUSTO CATERING LIMITED', { bold: true, size: 19, color: '111111' }), { after: 30 }) +
+          wPara(wRun('Unit 1213, 12/F, Block B, Delya Industrial Centre,', { size: 17, color: '374151' }), { after: 20 }) +
+          wPara(wRun('7 Shek Pai Tau Road, Tuen Mun, N.T., Hong Kong', { size: 17, color: '374151' }), { after: 0 }),
+          5746,
+          { noBorder: true, padX: 0, padY: 40 }
+        )}
+        ${wCell(
+          wPara(wRun('INVOICE', { size: 48, color: '111111' }), { align: 'right', after: 160 }) +
+          metaSubTable,
+          4000,
+          { noBorder: true, padX: 0, padY: 40 }
+        )}
+      </w:tr>`;
+      const topHeaderTable = wTable([5746, 4000], topHeaderRow, { noOuterBorder: true });
+
+      // Client ISSUED TO / ATTENTION TO (Left) vs PAY TO (Right)
+      const issuedLines = String(data.issuedTo || '').split(/\r?\n/).filter(Boolean);
+      const attnLines = String(data.attentionTo || '').split(/\r?\n/).filter(Boolean);
+
+      const leftClientParas = [
+        wPara(wRun('ISSUED TO:', { bold: true, size: 18, color: '111111' }), { after: 40 }),
+        ...(issuedLines.length ? issuedLines.map(l => wPara(wRun(l.toUpperCase(), { size: 18, color: '1F2937' }), { after: 25 })) : [wPara(wRun('CLIENT COMPANY LIMITED', { size: 18 }), { after: 40 })]),
+        wPara(wRun('ATTENTION TO:', { bold: true, size: 18, color: '111111' }), { before: 120, after: 40 }),
+        ...(attnLines.length ? attnLines.map(l => wPara(wRun(l, { size: 18, color: '1F2937' }), { after: 25 })) : [wPara(wRun('Valued Client', { size: 18 }), { after: 0 })])
+      ].join('');
+
+      const rightPayParas = [
+        wPara(wRun('PAY TO:', { bold: true, size: 18, color: '111111' }), { after: 50 }),
+        wPara(wRun('Bank detail:', { bold: true, size: 18, color: '374151' }), { after: 30 }),
+        wPara(wRun('Company Name: ', { size: 18, color: '4B5563' }) + wRun(data.senderCompany || 'GUSTO CATERING LIMITED', { bold: true, size: 18, color: '111111' }), { after: 30 }),
+        wPara(wRun('Bank: ', { size: 18, color: '4B5563' }) + wRun('Chiyu Banking Corporation', { bold: true, size: 18, color: '111111' }), { after: 30 }),
+        wPara(wRun('Account: ', { size: 18, color: '4B5563' }) + wRun('039-748-1-021692-5', { bold: true, size: 18, color: '111111' }), { after: 0 })
+      ].join('');
+
+      const infoGridRow = `<w:tr>
+        ${wCell(leftClientParas, 5546, { noBorder: true, padX: 0, padY: 80 })}
+        ${wCell(rightPayParas, 4200, { fill: 'F9FAFB', padX: 160, padY: 120 })}
+      </w:tr>`;
+      const infoGridTable = wTable([5546, 4200], infoGridRow, { noOuterBorder: true });
+
+      // Line Items Table (DESCRIPTION | TOTAL)
+      const tableHeaderRow = `<w:tr>
+        ${wCell(wPara(wRun('DESCRIPTION', { bold: true, size: 19, color: '111111' }), { after: 0 }), 7446, { noBorder: true, topBorder: '<w:top w:val="single" w:sz="14" w:space="0" w:color="111111"/>', bottomBorder: '<w:bottom w:val="single" w:sz="14" w:space="0" w:color="111111"/>', fill: 'F9FAFB', padX: 120, padY: 110 })}
+        ${wCell(wPara(wRun('TOTAL', { bold: true, size: 19, color: '111111' }), { align: 'right', after: 0 }), 2300, { noBorder: true, topBorder: '<w:top w:val="single" w:sz="14" w:space="0" w:color="111111"/>', bottomBorder: '<w:bottom w:val="single" w:sz="14" w:space="0" w:color="111111"/>', fill: 'F9FAFB', padX: 120, padY: 110 })}
+      </w:tr>`;
+
+      const itemRowsXml = (data.items || []).map(it => {
+        const detailLines = String(it.details || '').split(/\r?\n/).filter(Boolean);
+        const descParas = [
+          wPara(wRun(it.title || 'Catering Service', { bold: true, size: 20, color: '111111' }), { after: detailLines.length ? 40 : 0 }),
+          ...detailLines.map((dl, idx) => wPara(wRun(dl, { size: 18, color: '4B5563' }), { indentLeft: 160, after: idx === detailLines.length - 1 ? 0 : 25 }))
+        ].join('');
+
+        return `<w:tr>
+          ${wCell(descParas, 7446, { noBorder: true, bottomBorder: '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="E5E7EB"/>', padX: 120, padY: 130 })}
+          ${wCell(wPara(wRun(`HKD${it.amountFormatted}`, { bold: true, size: 20, color: '111111' }), { align: 'right', after: 0 }), 2300, { noBorder: true, bottomBorder: '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="E5E7EB"/>', padX: 120, padY: 130 })}
+        </w:tr>`;
+      }).join('');
+
+      const itemsTable = wTable([7446, 2300], tableHeaderRow + itemRowsXml, { noOuterBorder: true });
+
+      // Subtotal & Total Block (Right aligned)
+      const totalsRows = `
+        <w:tr>
+          ${wCell(wPara('', { after: 0 }), 5746, { noBorder: true, padX: 0, padY: 40 })}
+          ${wCell(wPara(wRun('SUBTOTAL', { bold: true, size: 19, color: '4B5563' }), { after: 0 }), 1700, { noBorder: true, bottomBorder: '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="D1D5DB"/>', padX: 100, padY: 90 })}
+          ${wCell(wPara(wRun(`HKD${data.totalFormatted}`, { bold: true, size: 19, color: '111111' }), { align: 'right', after: 0 }), 2300, { noBorder: true, bottomBorder: '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="D1D5DB"/>', padX: 120, padY: 90 })}
+        </w:tr>
+        <w:tr>
+          ${wCell(wPara('', { after: 0 }), 5746, { noBorder: true, padX: 0, padY: 40 })}
+          ${wCell(wPara(wRun('TOTAL', { bold: true, size: 22, color: '111111' }), { after: 0 }), 1700, { noBorder: true, bottomBorder: '<w:bottom w:val="single" w:sz="14" w:space="0" w:color="111111"/>', fill: 'F3F4F6', padX: 100, padY: 110 })}
+          ${wCell(wPara(wRun(`HKD${data.totalFormatted}`, { bold: true, size: 22, color: '111111' }), { align: 'right', after: 0 }), 2300, { noBorder: true, bottomBorder: '<w:bottom w:val="single" w:sz="14" w:space="0" w:color="111111"/>', fill: 'F3F4F6', padX: 120, padY: 110 })}
+        </w:tr>
+      `;
+      const totalsTable = wTable([5746, 1700, 2300], totalsRows, { noOuterBorder: true });
+
+      const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    ${topHeaderTable}
+    ${wPara('', { before: 120, after: 80 })}
+    ${infoGridTable}
+    ${wPara('', { before: 140, after: 60 })}
+    ${itemsTable}
+    ${wPara('', { before: 80, after: 40 })}
+    ${totalsTable}
+
+    <w:sectPr>
+      <w:footerReference w:type="default" r:id="rId1"/>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="900" w:right="1080" w:bottom="900" w:left="1080" w:header="540" w:footer="540" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+      const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  ${wPara(wRun('GUSTO', { font: 'Georgia', bold: true, size: 28, color: '111111' }), { align: 'center', before: 40, after: 10 })}
+  ${wPara(wRun('C A T E R I N G', { bold: true, size: 14, color: '374151' }), { align: 'center', before: 0, after: 0 })}
+</w:ftr>`;
+
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+</Types>`;
+
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+      const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Microsoft JhengHei"/>
+        <w:sz w:val="20"/>
+        <w:szCs w:val="20"/>
+      </w:rPr>
+    </w:rPrDefault>
+  </w:docDefaults>
+</w:styles>`;
+
+      return buildZipBlob([
+        { name: '[Content_Types].xml', content: contentTypesXml },
+        { name: '_rels/.rels', content: rootRelsXml },
+        { name: 'word/_rels/document.xml.rels', content: docRelsXml },
+        { name: 'word/styles.xml', content: stylesXml },
+        { name: 'word/footer1.xml', content: footerXml },
+        { name: 'word/document.xml', content: documentXml }
+      ]);
+    };
+
+    return { generateQuotationDocx, generateInvoiceDocx };
+  })();
+
+  // =========================================================================
+  // VUE 3 APPLICATION
+  // =========================================================================
+  createApp({
+    setup() {
+      const lang = ref(localStorage.getItem(STORAGE_LANG) || 'zh');
+      const currentTab = ref('calculator');
+      const toastMessage = ref('');
+      const historySearch = ref('');
+      const isPdfEditable = ref(false);
+
+      const generateEventCode = () => {
+        const today = new Date();
+        const y = today.getFullYear();
+        const m = String(today.getMonth() + 1).padStart(2, '0');
+        const d = String(today.getDate()).padStart(2, '0');
+        const rand = Math.floor(100 + Math.random() * 900);
+        return `GC-${y}${m}${d}-${rand}`;
+      };
+
+      const todayFormatted = new Date().toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+
+      const defaultProjectState = () => ({
+        eventCode: generateEventCode(),
+        eventFormat: 'cocktail',
+        eventName: 'Private Cocktail Reception',
+        eventDate: '',
+        eventTime: '',
+        eventVenue: '',
+        clientName: '',
+        clientPhone: '',
+        clientEmail: '',
+        clientCompany: '',
+        clientAddress: '',
+        guestCount: 50
+      });
+
+      const defaultSenderState = () => ({
+        name: 'Jason Tam',
+        email: 'jasontam@gustocateringhk.com',
+        phone: '6331 2668 / 9304 1440',
+        title: 'Operation & Sales Manager',
+        company: 'GUSTO CATERING LIMITED'
+      });
+
+      const sender = ref(defaultSenderState());
+      const project = ref(defaultProjectState());
+      const categories = ref(JSON.parse(JSON.stringify(gustoFactoryCategories)));
+      const quoteHistory = ref([]);
+
+      // Automatic Invoice State
+      const isInvoiceEditorOpen = ref(true);
+      const generateInvoiceNo = () => {
+        const d = new Date();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const rnd = Math.floor(10 + Math.random() * 89);
+        return `${mm}${dd}${rnd}`;
+      };
+
+      const invoice = ref({
+        billingMode: 'full',
+        eventCode: '',
+        invoiceNo: generateInvoiceNo(),
+        date: todayFormatted,
+        issuedTo: '',
+        attentionTo: '',
+        items: []
+      });
+
+      // Cross-device cloud sync states
+      const cloudRoomId = ref(localStorage.getItem(STORAGE_CLOUD_ROOM) || '');
+      const cloudRoomInput = ref(cloudRoomId.value);
+      const isSyncing = ref(false);
+      const lastSyncTime = ref('');
+
+      const refreshEventCode = () => {
+        project.value.eventCode = generateEventCode();
+        showToast(t('已更新編號: ' + project.value.eventCode, 'Code updated: ' + project.value.eventCode));
+      };
+
+      const formatLabels = {
+        cocktail: { zh: 'Cocktail 雞尾酒派對', en: 'Cocktail Reception' },
+        buffet: { zh: 'Buffet 自助餐宴', en: 'Buffet Banquet' },
+        delivery: { zh: 'Delivery 餐飲送遞', en: 'Catering Delivery' },
+        drinks_only: { zh: 'Drinks only 純飲品酒吧', en: 'Drinks Only' },
+        manpower_only: { zh: 'Manpower only 純外派人手', en: 'Manpower Only' }
+      };
+
+      const getFormatLabel = (fmt) => {
+        if (!fmt) return 'Cocktail';
+        const item = formatLabels[fmt];
+        return item ? (lang.value === 'en' ? item.en : item.zh) : fmt;
+      };
+
+      const getFormatLabelEn = (fmt) => {
+        if (!fmt) return 'Cocktail Reception';
+        const item = formatLabels[fmt];
+        return item ? item.en : toEnglishQuoteText(fmt, 'Cocktail Reception');
+      };
+
+      // Strip all Chinese characters & empty brackets for 100% English official Word & PDF quotations
+      const toEnglishQuoteText = (str, fallback = '') => {
+        if (!str) return fallback;
+        let cleaned = String(str)
+          .replace(/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]+/g, '')
+          .replace(/[（(]\s*[、,，/\-&·\s]*\s*[）)]/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+        return cleaned || fallback;
+      };
+
+      const getCategorySubitems = (catId) => {
+        const found = categories.value.find(c => c.id === catId);
+        return found ? found.subItems : [];
+      };
+
+      const triggerPrint = () => window.print();
+
+      // Export Word (.docx) using zero-dependency PureDocxEngine
+      const exportWordFromRecord = (projData, priceVal, catsData) => {
+        try {
+          const safeCode = (projData.eventCode || 'GC-QUOTE').replace(/[^a-zA-Z0-9-_]/g, '_');
+          const safeClient = (projData.clientCompany || projData.clientName || 'Client')
+            .trim()
+            .replace(/[^a-zA-Z0-9\u4e00-\u9fa5-_]/g, '_')
+            .slice(0, 24) || 'Client';
+          const filename = `GUSTO_Quotation_${safeCode}_${safeClient}.docx`;
+
+          const getSubs = (id) => {
+            const c = (catsData || []).find(x => x.id === id);
+            return c ? c.subItems : [];
+          };
+
+          const blob = PureDocxEngine.generateQuotationDocx({
+            eventCode: toEnglishQuoteText(projData.eventCode, 'GC-QUOTE'),
+            eventName: toEnglishQuoteText(projData.eventName, 'Private Event'),
+            eventVenue: toEnglishQuoteText(projData.eventVenue, 'TBD'),
+            eventDate: projData.eventDate || 'TBD',
+            eventTime: toEnglishQuoteText(projData.eventTime, 'TBD'),
+            formatLabel: formatLabels[projData.eventFormat]?.en || 'Cocktail Reception',
+            guestCount: projData.guestCount || 50,
+            clientName: toEnglishQuoteText(projData.clientName, 'Valued Client'),
+            clientEmail: projData.clientEmail || 'client@company.com',
+            clientPhone: projData.clientPhone || 'TBD',
+            clientCompany: toEnglishQuoteText(projData.clientCompany, 'Private Event'),
+            clientAddress: toEnglishQuoteText(projData.clientAddress, 'Hong Kong'),
+            senderName: toEnglishQuoteText(sender.value.name, 'Jason Tam'),
+            senderEmail: sender.value.email || 'jasontam@gustocateringhk.com',
+            senderPhone: sender.value.phone || '6331 2668 / 9304 1440',
+            senderTitle: toEnglishQuoteText(sender.value.title, 'Operation & Sales Manager'),
+            senderCompany: toEnglishQuoteText(sender.value.company, 'GUSTO CATERING LIMITED'),
+            quoteDate: projData.eventDate || todayFormatted,
+            totalAmountStr: `HKD ${formatNumber(priceVal)}.00`,
+            depositStr: `HKD ${formatNumber(Math.round(priceVal * 0.4))}.00`,
+            foodItems: getSubs('food'),
+            bevItems: getSubs('beverage'),
+            laborItems: getSubs('labor')
+          });
+
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 200);
+
+          showToast(t('已成功下載 Word 報價單 (.docx)！', 'Word (.docx) downloaded!'));
+        } catch (e) {
+          console.error(e);
+          showToast(t('匯出失敗，請重試', 'Export failed, please retry'));
+        }
+      };
+
+      const exportToWord = () => {
+        exportWordFromRecord(project.value, suggestedSellingPrice.value, categories.value);
+      };
+
+      const exportHistoryItemWord = (item) => {
+        exportWordFromRecord(item, item.suggestedPrice, item.categoriesSnapshot || categories.value);
+      };
+
+      const formatCurrency = (num) => {
+        const val = Number(num) || 0;
+        return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      };
+
+      const invoiceSubtotal = computed(() => {
+        return (invoice.value.items || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      });
+
+      const refreshInvoiceNo = () => {
+        invoice.value.invoiceNo = generateInvoiceNo();
+        showToast(t('已生成新 Invoice No: ' + invoice.value.invoiceNo, 'New Invoice No: ' + invoice.value.invoiceNo));
+      };
+
+      const buildInvoiceItemsFromCats = (catsList, mode = 'full', overrideTotal = null) => {
+        const list = catsList || categories.value || [];
+        const rawLines = [];
+        list.forEach(cat => {
+          const catSell = getCategoryPrice(cat);
+          if (catSell <= 0) return;
+          const subLines = (cat.subItems || [])
+            .map(s => {
+              const cleanName = toEnglishQuoteText(s.name, '');
+              if (!cleanName) return '';
+              if (s.calcMode === 'unit' && s.qty) {
+                const cleanUnit = toEnglishQuoteText(s.unit, 'pcs');
+                return `${cleanName} x ${s.qty} ${cleanUnit}`;
+              }
+              return cleanName;
+            })
+            .filter(Boolean)
+            .join('\n');
+
+          rawLines.push({
+            id: 'inv_' + cat.id + '_' + Date.now() + Math.random(),
+            title: toEnglishQuoteText(cat.titleEn, 'Catering Service'),
+            details: subLines,
+            amount: catSell
+          });
+        });
+
+        const baseTotal = overrideTotal !== null ? overrideTotal : rawLines.reduce((s, x) => s + x.amount, 0);
+
+        if (mode === 'deposit') {
+          return [{
+            id: 'inv_dep_' + Date.now(),
+            title: `40% Deposit for ${toEnglishQuoteText(project.value.eventName, 'Catering Event')}`,
+            details: `Event Code: ${toEnglishQuoteText(project.value.eventCode, 'GC-QUOTE')}\nTotal Package Amount: HKD ${formatCurrency(baseTotal)}`,
+            amount: Math.round(baseTotal * 0.4)
+          }];
+        }
+        if (mode === 'balance') {
+          return [{
+            id: 'inv_bal_' + Date.now(),
+            title: `60% Final Balance for ${toEnglishQuoteText(project.value.eventName, 'Catering Event')}`,
+            details: `Event Code: ${toEnglishQuoteText(project.value.eventCode, 'GC-QUOTE')}\nTotal Package Amount: HKD ${formatCurrency(baseTotal)}`,
+            amount: Math.round(baseTotal * 0.6)
+          }];
+        }
+        return rawLines;
+      };
+
+      const syncInvoiceFromQuote = (mode = 'full', sourceProj = null, sourceCats = null, overrideTotal = null) => {
+        const p = sourceProj || project.value;
+        const c = sourceCats || categories.value;
+        invoice.value.billingMode = mode;
+        invoice.value.eventCode = toEnglishQuoteText(p.eventCode, 'GC-QUOTE');
+        if (!invoice.value.invoiceNo) invoice.value.invoiceNo = generateInvoiceNo();
+        invoice.value.date = todayFormatted;
+
+        const issuedParts = [
+          toEnglishQuoteText(p.clientCompany, ''),
+          toEnglishQuoteText(p.clientAddress, '')
+        ].filter(Boolean);
+        invoice.value.issuedTo = issuedParts.join('\n') || 'CLIENT COMPANY LIMITED, HONG KONG';
+
+        const attnParts = [
+          toEnglishQuoteText(p.clientName, ''),
+          p.clientEmail || '',
+          p.clientPhone ? `Tel: ${p.clientPhone}` : ''
+        ].filter(Boolean);
+        invoice.value.attentionTo = attnParts.join('\n') || 'Valued Client';
+
+        invoice.value.items = buildInvoiceItemsFromCats(c, mode, overrideTotal);
+        showToast(t('已自動同步報價單資料至 Invoice！', 'Invoice synced from quote!'));
+      };
+
+      const openInvoiceTab = () => {
+        syncInvoiceFromQuote(invoice.value.billingMode || 'full');
+        currentTab.value = 'invoice';
+      };
+
+      const createInvoiceFromHistory = (item) => {
+        restoreQuoteFromHistory(item);
+        syncInvoiceFromQuote('full', item, item.categoriesSnapshot || categories.value, item.suggestedPrice);
+        currentTab.value = 'invoice';
+      };
+
+      const addInvoiceItem = () => {
+        invoice.value.items.push({
+          id: 'inv_custom_' + Date.now(),
+          title: 'Additional Catering Item',
+          details: '',
+          amount: 0
+        });
+      };
+
+      const removeInvoiceItem = (idx) => {
+        if (invoice.value.items.length <= 1) {
+          showToast(t('發票至少保留一項明細', 'Keep at least one line item'));
+          return;
+        }
+        invoice.value.items.splice(idx, 1);
+      };
+
+      const exportInvoiceToWord = () => {
+        try {
+          const invNo = toEnglishQuoteText(invoice.value.invoiceNo, '120605').replace(/[^a-zA-Z0-9-_]/g, '_');
+          const evCode = toEnglishQuoteText(invoice.value.eventCode, 'GC').replace(/[^a-zA-Z0-9-_]/g, '_');
+          const filename = `GUSTO_Invoice_${invNo}_${evCode}.docx`;
+
+          const cleanItems = (invoice.value.items || []).map(it => ({
+            title: toEnglishQuoteText(it.title, 'Catering Service'),
+            details: toEnglishQuoteText(it.details, ''),
+            amountFormatted: formatCurrency(it.amount)
+          }));
+
+          const blob = PureDocxEngine.generateInvoiceDocx({
+            eventCode: toEnglishQuoteText(invoice.value.eventCode, 'GC-QUOTE'),
+            invoiceNo: toEnglishQuoteText(invoice.value.invoiceNo, '120605'),
+            date: toEnglishQuoteText(invoice.value.date, todayFormatted),
+            issuedTo: toEnglishQuoteText(invoice.value.issuedTo, 'CLIENT COMPANY LIMITED, HONG KONG'),
+            attentionTo: toEnglishQuoteText(invoice.value.attentionTo, 'Valued Client'),
+            senderCompany: toEnglishQuoteText(sender.value.company, 'GUSTO CATERING LIMITED'),
+            items: cleanItems,
+            totalFormatted: formatCurrency(invoiceSubtotal.value)
+          });
+
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 200);
+          showToast(t('已成功下載 Word 發票 (.docx)！', 'Invoice Word (.docx) downloaded!'));
+        } catch (err) {
+          console.error(err);
+          showToast(t('匯出 Word 失敗', 'Word export failed'));
+        }
+      };
+
+      const exportInvoiceToPdf = async () => {
+        const element = document.getElementById('official-invoice-sheet');
+        if (!element) {
+          window.print();
+          return;
+        }
+        const invNo = toEnglishQuoteText(invoice.value.invoiceNo, '120605').replace(/[^a-zA-Z0-9-_]/g, '_');
+        const evCode = toEnglishQuoteText(invoice.value.eventCode, 'GC').replace(/[^a-zA-Z0-9-_]/g, '_');
+        const filename = `GUSTO_Invoice_${invNo}_${evCode}.pdf`;
+
+        if (window.html2pdf) {
+          try {
+            showToast(t('正在生成 PDF 檔案...', 'Generating PDF file...'));
+            const opt = {
+              margin: [8, 8, 8, 8],
+              filename: filename,
+              image: { type: 'jpeg', quality: 0.98 },
+              html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            await window.html2pdf().set(opt).from(element).save();
+            showToast(t('已成功下載 PDF 發票 (.pdf)！', 'Invoice PDF (.pdf) downloaded!'));
+            return;
+          } catch (e) {
+            console.error('html2pdf error, falling back to print:', e);
+          }
+        }
+        window.print();
+      };
+
+      const toggleLang = () => {
+        lang.value = lang.value === 'zh' ? 'en' : 'zh';
+        try { localStorage.setItem(STORAGE_LANG, lang.value); } catch (e) {}
+        showToast(lang.value === 'zh' ? '已切換至繁體中文' : 'Switched to English');
+      };
+
+      const t = (zh, en) => (lang.value === 'en' ? en : zh);
+
+      const getItemCost = (sub) => {
+        if (!sub) return 0;
+        if (sub.calcMode === 'unit') {
+          return Math.round((Number(sub.qty) || 0) * (Number(sub.unitCost) || 0));
+        }
+        return Math.round(Number(sub.directTotal) || 0);
+      };
+
+      const getItemUnitPrice = (sub, margin) => {
+        if (!sub || sub.calcMode !== 'unit') return 0;
+        const uCost = Number(sub.unitCost) || 0;
+        const m = Number(margin) || 0;
+        if (m >= 100) return uCost * 2;
+        return Math.ceil(uCost / (1 - m / 100));
+      };
+
+      const getItemTotalPrice = (sub, margin) => {
+        const cost = getItemCost(sub);
+        const m = Number(margin) || 0;
+        if (m >= 100) return cost * 2;
+        return Math.round(cost / (1 - m / 100));
+      };
+
+      const switchItemMode = (sub, mode) => {
+        if (sub.calcMode === mode) return;
+        if (mode === 'total') {
+          sub.directTotal = getItemCost(sub);
+        } else {
+          const total = Number(sub.directTotal) || 0;
+          const qty = Number(sub.qty) || 1;
+          sub.unitCost = qty > 0 ? Math.round((total / qty) * 10) / 10 : 0;
+        }
+        sub.calcMode = mode;
+      };
+
+      const getCategoryTotal = (cat) => {
+        if (!cat || !cat.subItems) return 0;
+        return cat.subItems.reduce((sum, item) => sum + getItemCost(item), 0);
+      };
+
+      const getCategoryPrice = (cat) => {
+        const cost = getCategoryTotal(cat);
+        const margin = Number(cat.margin) || 0;
+        if (margin >= 100) return cost * 2;
+        return Math.round(cost / (1 - margin / 100));
+      };
+
+      const totalDirectCost = computed(() => categories.value.reduce((s, c) => s + getCategoryTotal(c), 0));
+      const suggestedSellingPrice = computed(() => categories.value.reduce((s, c) => s + getCategoryPrice(c), 0));
+      const grossProfit = computed(() => Math.max(0, suggestedSellingPrice.value - totalDirectCost.value));
+
+      const blendedMargin = computed(() => {
+        if (!suggestedSellingPrice.value) return 0;
+        return Math.round((grossProfit.value / suggestedSellingPrice.value) * 100);
+      });
+
+      const perGuestPrice = computed(() => {
+        const pax = Math.max(1, Number(project.value.guestCount) || 1);
+        return Math.round(suggestedSellingPrice.value / pax);
+      });
+
+      const perGuestCost = computed(() => {
+        const pax = Math.max(1, Number(project.value.guestCount) || 1);
+        return Math.round(totalDirectCost.value / pax);
+      });
+
+      const foodCostPercentage = computed(() => {
+        if (!suggestedSellingPrice.value) return 0;
+        const foodCat = categories.value.find(c => c.id === 'food');
+        const bevCat = categories.value.find(c => c.id === 'beverage');
+        const fnbCost = (foodCat ? getCategoryTotal(foodCat) : 0) + (bevCat ? getCategoryTotal(bevCat) : 0);
+        return Math.round((fnbCost / suggestedSellingPrice.value) * 100);
+      });
+
+      const addSubItem = (cat) => {
+        const isEn = lang.value === 'en';
+        cat.subItems.push({
+          id: 'custom_' + Date.now(),
+          name: isEn ? 'New Custom Item' : '新自訂細項',
+          calcMode: 'unit',
+          qty: 10,
+          unit: isEn ? 'pcs' : '件',
+          unitCost: 20,
+          directTotal: 200
+        });
+        showToast(t('已新增細項', 'Item added'));
+      };
+
+      const removeSubItem = (cat, index) => {
+        if (cat.subItems.length <= 1) {
+          showToast(t('每個分類至少保留一項', 'Keep at least one item'));
+          return;
+        }
+        cat.subItems.splice(index, 1);
+      };
+
+      const toggleAllCategories = (open) => {
+        categories.value.forEach(c => c.isOpen = open);
+      };
+
+      const saveAsUniversalDefault = () => {
+        try {
+          localStorage.setItem(STORAGE_UNIVERSAL_TEMPLATE, JSON.stringify({
+            categories: JSON.parse(JSON.stringify(categories.value))
+          }));
+          showToast(t('已更新為通用預設底稿！', 'Universal template saved!'));
+        } catch (e) {}
+      };
+
+      const loadUniversalDefault = () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_UNIVERSAL_TEMPLATE);
+          if (raw) {
+            const data = JSON.parse(raw);
+            if (data.categories) {
+              categories.value = data.categories;
+              showToast(t('已載入您的預設底稿', 'Default template loaded'));
+              return;
+            }
+          }
+        } catch (e) {}
+        categories.value = JSON.parse(JSON.stringify(gustoFactoryCategories));
+        showToast(t('已還原 GUSTO 出廠預設', 'Factory default restored'));
+      };
+
+      const saveSenderAsDefault = async () => {
+        try {
+          localStorage.setItem(STORAGE_SENDER, JSON.stringify(sender.value));
+          showToast(t('已儲存發件人及簽署預設！開新單將自動套用', 'Sender profile saved as default!'));
+          if (cloudRoomId.value) {
+            await pushToCloud(false);
+          }
+        } catch (e) {
+          showToast(t('儲存失敗', 'Save failed'));
+        }
+      };
+
+      const loadSavedSender = () => {
+        try {
+          const sRaw = localStorage.getItem(STORAGE_SENDER);
+          if (sRaw) {
+            const parsed = JSON.parse(sRaw);
+            sender.value = { ...defaultSenderState(), ...parsed };
+          }
+        } catch (e) {}
+      };
+
+      // Cross-Device Cloud Sync Engine (JSONBlob CORS REST API + Local Merge)
+      const JSONBLOB_API = 'https://jsonblob.com/api/jsonBlob';
+
+      const mergeHistoryLists = (localList, remoteList) => {
+        const map = new Map();
+        [...(remoteList || []), ...(localList || [])].forEach(item => {
+          if (item && item.id) {
+            map.set(item.id, item);
+          }
+        });
+        return Array.from(map.values()).sort((a, b) => {
+          const tA = Number(String(a.id).replace('quote_', '')) || 0;
+          const tB = Number(String(b.id).replace('quote_', '')) || 0;
+          return tB - tA;
+        });
+      };
+
+      const pushToCloud = async (notify = true) => {
+        if (!cloudRoomId.value) return;
+        isSyncing.value = true;
+        try {
+          // First fetch remote to merge so another phone's recent save is never overwritten
+          let mergedHistory = [...quoteHistory.value];
+          try {
+            const getRes = await fetch(`${JSONBLOB_API}/${encodeURIComponent(cloudRoomId.value)}`, {
+              method: 'GET',
+              headers: { 'Accept': 'application/json' }
+            });
+            if (getRes.ok) {
+              const remoteData = await getRes.json();
+              if (remoteData && Array.isArray(remoteData.quoteHistory)) {
+                mergedHistory = mergeHistoryLists(quoteHistory.value, remoteData.quoteHistory);
+                quoteHistory.value = mergedHistory;
+                localStorage.setItem(STORAGE_HISTORY, JSON.stringify(mergedHistory));
+              }
+            }
+          } catch (e) {}
+
+          const payload = {
+            updatedAt: new Date().toISOString(),
+            sender: sender.value,
+            quoteHistory: mergedHistory
+          };
+          const putRes = await fetch(`${JSONBLOB_API}/${encodeURIComponent(cloudRoomId.value)}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+          if (putRes.ok) {
+            lastSyncTime.value = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            if (notify) showToast(t('☁️ 已同步至雲端，其他手機可即時查看！', '☁️ Synced to cloud!'));
+          }
+        } catch (err) {
+          if (notify) showToast(t('雲端同步連線失敗，資料已安全儲存在本機', 'Cloud offline, saved locally'));
+        } finally {
+          isSyncing.value = false;
+        }
+      };
+
+      const pullFromCloud = async (roomIdToUse, notify = true) => {
+        const targetId = (roomIdToUse || cloudRoomId.value || '').trim();
+        if (!targetId) return false;
+        isSyncing.value = true;
+        try {
+          const res = await fetch(`${JSONBLOB_API}/${encodeURIComponent(targetId)}`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' }
+          });
+          if (!res.ok) throw new Error('Room not found');
+          const remoteData = await res.json();
+          if (remoteData) {
+            if (Array.isArray(remoteData.quoteHistory)) {
+              const merged = mergeHistoryLists(quoteHistory.value, remoteData.quoteHistory);
+              quoteHistory.value = merged;
+              localStorage.setItem(STORAGE_HISTORY, JSON.stringify(merged));
+            }
+            if (remoteData.sender && remoteData.sender.name) {
+              sender.value = { ...defaultSenderState(), ...remoteData.sender };
+              localStorage.setItem(STORAGE_SENDER, JSON.stringify(sender.value));
+            }
+            cloudRoomId.value = targetId;
+            cloudRoomInput.value = targetId;
+            localStorage.setItem(STORAGE_CLOUD_ROOM, targetId);
+            lastSyncTime.value = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            if (notify) showToast(t(`☁️ 已成功從雲端載入 ${quoteHistory.value.length} 筆報價紀錄！`, `☁️ Loaded ${quoteHistory.value.length} synced quotes!`));
+            return true;
+          }
+        } catch (err) {
+          if (notify) showToast(t('找不到此雲端同步碼，請檢查是否輸入正確', 'Invalid Cloud Sync ID'));
+        } finally {
+          isSyncing.value = false;
+        }
+        return false;
+      };
+
+      const connectOrCreateCloudRoom = async () => {
+        const inputId = (cloudRoomInput.value || '').trim();
+        // Case 1: User pasted a different room ID from another phone -> Pull & link
+        if (inputId && inputId !== cloudRoomId.value) {
+          const ok = await pullFromCloud(inputId, true);
+          if (ok) {
+            await pushToCloud(false);
+          }
+          return;
+        }
+        // Case 2: Already connected -> Bi-directional sync now
+        if (cloudRoomId.value) {
+          await pullFromCloud(cloudRoomId.value, false);
+          await pushToCloud(true);
+          return;
+        }
+        // Case 3: Create brand new cloud sync room
+        isSyncing.value = true;
+        try {
+          const res = await fetch(JSONBLOB_API, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+              updatedAt: new Date().toISOString(),
+              sender: sender.value,
+              quoteHistory: quoteHistory.value
+            })
+          });
+          const loc = res.headers.get('Location') || res.headers.get('X-jsonblob') || '';
+          const newId = loc.split('/').pop();
+          if (newId) {
+            cloudRoomId.value = newId;
+            cloudRoomInput.value = newId;
+            localStorage.setItem(STORAGE_CLOUD_ROOM, newId);
+            lastSyncTime.value = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            showToast(t('✨ 已建立專屬雲端同步碼！請複製連結到其他手機開啟', '✨ Cloud Sync Room created!'));
+          } else {
+            throw new Error('No room ID returned');
+          }
+        } catch (err) {
+          showToast(t('建立雲端同步失敗，請稍後再試', 'Failed to create cloud room'));
+        } finally {
+          isSyncing.value = false;
+        }
+      };
+
+      const copyCloudSyncLink = () => {
+        if (!cloudRoomId.value) return;
+        const baseUrl = window.location.href.split('#')[0];
+        const syncUrl = `${baseUrl}#sync=${encodeURIComponent(cloudRoomId.value)}`;
+        copyToClipboard(syncUrl, t('📲 已複製跨手機同步網址！在其他手機打開即自動同步', '📲 Sync URL copied! Open on any phone to sync'));
+      };
+
+      const copyCloudRoomId = () => {
+        if (!cloudRoomId.value) return;
+        copyToClipboard(cloudRoomId.value, t('📋 已複製雲端同步碼！', '📋 Sync ID copied!'));
+      };
+
+      const startNewProject = () => {
+        project.value = defaultProjectState();
+        loadSavedSender();
+        loadUniversalDefault();
+        currentTab.value = 'calculator';
+        showToast(t('已開啟新報價單（保留您的聯絡及簽署資料）', 'New quote started (Sender profile kept)'));
+      };
+
+      const saveCurrentQuoteToHistory = async () => {
+        const record = {
+          id: 'quote_' + Date.now(),
+          eventCode: project.value.eventCode || generateEventCode(),
+          eventFormat: project.value.eventFormat || 'cocktail',
+          projectName: project.value.eventName.trim() || (lang.value === 'en' ? 'GUSTO Event' : '未命名宴會專案'),
+          eventDate: project.value.eventDate || '',
+          eventTime: project.value.eventTime || '',
+          eventVenue: project.value.eventVenue || '',
+          clientName: project.value.clientName || '',
+          clientPhone: project.value.clientPhone || '',
+          clientEmail: project.value.clientEmail || '',
+          clientCompany: project.value.clientCompany || '',
+          clientAddress: project.value.clientAddress || '',
+          guestCount: Number(project.value.guestCount) || 50,
+          savedAt: new Date().toLocaleDateString('zh-HK', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          suggestedPrice: suggestedSellingPrice.value,
+          perGuestPrice: perGuestPrice.value,
+          totalCost: totalDirectCost.value,
+          grossProfit: grossProfit.value,
+          blendedMargin: blendedMargin.value,
+          categoriesSnapshot: JSON.parse(JSON.stringify(categories.value))
+        };
+        quoteHistory.value.unshift(record);
+        try { localStorage.setItem(STORAGE_HISTORY, JSON.stringify(quoteHistory.value)); } catch (e) {}
+        showToast(t(`專案 [${record.eventCode}] 已儲存！`, `Saved [${record.eventCode}]!`));
+        if (cloudRoomId.value) {
+          await pushToCloud(true);
+        }
+      };
+
+      const restoreQuoteFromHistory = (item) => {
+        project.value = {
+          eventCode: item.eventCode || generateEventCode(),
+          eventFormat: item.eventFormat || 'cocktail',
+          eventName: item.projectName,
+          eventDate: item.eventDate || '',
+          eventTime: item.eventTime || '',
+          eventVenue: item.eventVenue || '',
+          clientName: item.clientName || '',
+          clientPhone: item.clientPhone || '',
+          clientEmail: item.clientEmail || '',
+          clientCompany: item.clientCompany || '',
+          clientAddress: item.clientAddress || '',
+          guestCount: item.guestCount
+        };
+        if (item.categoriesSnapshot) {
+          categories.value = JSON.parse(JSON.stringify(item.categoriesSnapshot));
+        }
+        currentTab.value = 'calculator';
+        showToast(t(`已載入 [${project.value.eventCode}]`, `Loaded [${project.value.eventCode}]`));
+      };
+
+      const deleteHistoryItem = async (id) => {
+        quoteHistory.value = quoteHistory.value.filter(q => q.id !== id);
+        try { localStorage.setItem(STORAGE_HISTORY, JSON.stringify(quoteHistory.value)); } catch (e) {}
+        showToast(t('已刪除紀錄', 'Deleted'));
+        if (cloudRoomId.value) {
+          try {
+            await fetch(`${JSONBLOB_API}/${encodeURIComponent(cloudRoomId.value)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ updatedAt: new Date().toISOString(), sender: sender.value, quoteHistory: quoteHistory.value })
+            });
+          } catch (e) {}
+        }
+      };
+
+      const clearAllHistory = async () => {
+        quoteHistory.value = [];
+        try { localStorage.setItem(STORAGE_HISTORY, '[]'); } catch (e) {}
+        showToast(t('已清空紀錄', 'Cleared'));
+        if (cloudRoomId.value) {
+          try {
+            await fetch(`${JSONBLOB_API}/${encodeURIComponent(cloudRoomId.value)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ updatedAt: new Date().toISOString(), sender: sender.value, quoteHistory: [] })
+            });
+          } catch (e) {}
+        }
+      };
+
+      const filteredHistory = computed(() => {
+        if (!historySearch.value) return quoteHistory.value;
+        const q = historySearch.value.toLowerCase();
+        return quoteHistory.value.filter(item =>
+          (item.eventCode || '').toLowerCase().includes(q) ||
+          (item.projectName || '').toLowerCase().includes(q) ||
+          (item.clientName || '').toLowerCase().includes(q) ||
+          (item.clientCompany || '').toLowerCase().includes(q) ||
+          (item.eventVenue || '').toLowerCase().includes(q)
+        );
+      });
+
+      const generateWhatsAppText = (proj, price, perPax, catsList) => {
+        const fmtName = formatLabels[proj.eventFormat]?.en || 'Cocktail Reception';
+        const cats = catsList || categories.value || [];
+        const foodCat = cats.find(c => c.id === 'food');
+        const bevCat = cats.find(c => c.id === 'beverage');
+
+        const foodLines = (foodCat && foodCat.subItems.length > 0)
+          ? foodCat.subItems.map(i => `• ${i.name}${i.calcMode === 'unit' && i.qty ? `: ${i.qty} ${i.unit || 'pcs'}` : ''}`).join('\n')
+          : `• Food Menu for ${proj.guestCount} pax`;
+
+        const bevLines = (bevCat && bevCat.subItems.length > 0)
+          ? bevCat.subItems.map(i => `• ${i.name}${i.calcMode === 'unit' && i.qty ? `: ${i.qty} ${i.unit || 'units'}` : ''}`).join('\n')
+          : '';
+
+        const clientDisplay = proj.clientName || '';
+        const companyDisplay = proj.clientCompany ? `(${proj.clientCompany})` : '';
+        const clientLine = (clientDisplay || companyDisplay) ? `• *Client:* ${clientDisplay} ${companyDisplay}`.trim() + '\n' : '';
+
+        return `*GUSTO CATERING | EVENT QUOTATION*
+━━━━━━━━━━━━━━━━━━━━
+${clientLine}• *Ref Code:* ${proj.eventCode || 'GC-QUOTE'}
+• *Date:* ${proj.eventDate || 'TBD'}
+• *Time:* ${proj.eventTime || 'TBD'}
+• *Venue:* ${proj.eventVenue || 'TBD'}
+• *Format:* ${fmtName} (${proj.guestCount} Guests)
+
+*FOOD & QUANTITIES:*
+${foodLines}
+${bevLines ? '\n*BEVERAGES:*\n' + bevLines + '\n' : ''}
+*INCLUSIONS:*
+• Dedicated culinary chefs & on-site service staff included
+• Round-trip refrigerated transportation & logistics included
+• All chafing dishes, utensils, tableware, setup & breakdown included
+
+━━━━━━━━━━━━━━━━━━━━
+*TOTAL AMOUNT:* *HKD ${formatNumber(price)}.00*
+*PER GUEST:* *HKD ${formatNumber(perPax)}.00* / Pax
+━━━━━━━━━━━━━━━━━━━━`;
+      };
+
+      const copyWhatsAppQuote = () => {
+        copyToClipboard(
+          generateWhatsAppText(project.value, suggestedSellingPrice.value, perGuestPrice.value, categories.value),
+          t('已複製 WhatsApp 報價！', 'WhatsApp quote copied!')
+        );
+      };
+
+      const copyHistoryQuoteWhatsApp = (item) => {
+        copyToClipboard(
+          generateWhatsAppText(item, item.suggestedPrice, item.perGuestPrice, item.categoriesSnapshot || categories.value),
+          t(`已複製 [${item.eventCode}] 報價！`, `Copied [${item.eventCode}]!`)
+        );
+      };
+
+      const copyFullBreakdown = () => {
+        let txt = `📊 【GUSTO CATERING 內部成本與利潤明細】\n`;
+        txt += `Code: ${project.value.eventCode} | ${project.value.eventName} (${project.value.guestCount} Pax)\n`;
+        txt += `Blended Margin: ${blendedMargin.value}%\n------------------------------------\n`;
+        categories.value.forEach(cat => {
+          txt += `\n【${cat.title}】(${cat.margin}% Margin) 成本: HK$${formatNumber(getCategoryTotal(cat))} ➔ 賣: HK$${formatNumber(getCategoryPrice(cat))}\n`;
+          cat.subItems.forEach(sub => {
+            txt += sub.calcMode === 'unit'
+              ? `  - ${sub.name}: ${sub.qty} ${sub.unit} × $${sub.unitCost} = HK$${formatNumber(getItemCost(sub))}\n`
+              : `  - ${sub.name}: [總額] HK$${formatNumber(getItemCost(sub))}\n`;
+          });
+        });
+        txt += `\n------------------------------------\n總成本: HK$${formatNumber(totalDirectCost.value)} | 總報價: HK$${formatNumber(suggestedSellingPrice.value)} | 毛利: +HK$${formatNumber(grossProfit.value)}`;
+        copyToClipboard(txt, t('已複製內部成本明細！', 'Specs copied!'));
+      };
+
+      const copyToClipboard = (text, msg) => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(msg);
+      };
+
+      const formatNumber = (num) => (!num || isNaN(num)) ? '0' : Number(num).toLocaleString('en-US');
+
+      const showToast = (msg) => {
+        toastMessage.value = msg;
+        setTimeout(() => { if (toastMessage.value === msg) toastMessage.value = ''; }, 2600);
+      };
+
+      watch([project, categories], () => {
+        try {
+          localStorage.setItem(STORAGE_PROJECT, JSON.stringify({
+            project: project.value,
+            categories: categories.value
+          }));
+        } catch (e) {}
+      }, { deep: true });
+
+      watch(sender, () => {
+        try {
+          localStorage.setItem(STORAGE_SENDER, JSON.stringify(sender.value));
+        } catch (e) {}
+      }, { deep: true });
+
+      onMounted(async () => {
+        try {
+          loadSavedSender();
+          const histRaw = localStorage.getItem(STORAGE_HISTORY);
+          if (histRaw) quoteHistory.value = JSON.parse(histRaw);
+          const currentRaw = localStorage.getItem(STORAGE_PROJECT);
+          if (currentRaw) {
+            const parsed = JSON.parse(currentRaw);
+            if (parsed.project) project.value = parsed.project;
+            if (parsed.categories) categories.value = parsed.categories;
+          } else {
+            const defRaw = localStorage.getItem(STORAGE_UNIVERSAL_TEMPLATE);
+            if (defRaw) {
+              const def = JSON.parse(defRaw);
+              if (def.categories) categories.value = def.categories;
+            }
+          }
+
+          // Check if opened via Cross-Device Sync URL (#sync=...)
+          const hash = window.location.hash || '';
+          const match = hash.match(/sync=([a-zA-Z0-9-_]+)/);
+          if (match && match[1]) {
+            await pullFromCloud(decodeURIComponent(match[1]), true);
+          } else if (cloudRoomId.value) {
+            await pullFromCloud(cloudRoomId.value, false);
+          }
+        } catch (e) {}
+      });
+
+      return {
+        lang, toggleLang, t, currentTab, isPdfEditable, todayFormatted,
+        sender, saveSenderAsDefault, cloudRoomId, cloudRoomInput, isSyncing, lastSyncTime,
+        connectOrCreateCloudRoom, copyCloudSyncLink, copyCloudRoomId,
+        project, refreshEventCode, getFormatLabel, getFormatLabelEn, toEnglishQuoteText, getCategorySubitems,
+        triggerPrint, exportToWord, exportHistoryItemWord,
+        invoice, isInvoiceEditorOpen, invoiceSubtotal, formatCurrency,
+        refreshInvoiceNo, syncInvoiceFromQuote, openInvoiceTab, createInvoiceFromHistory,
+        addInvoiceItem, removeInvoiceItem, exportInvoiceToWord, exportInvoiceToPdf,
+        categories, quoteHistory, historySearch, filteredHistory,
+        totalDirectCost, suggestedSellingPrice, grossProfit, blendedMargin,
+        perGuestCost, perGuestPrice, foodCostPercentage, toastMessage,
+        getItemCost, getItemUnitPrice, getItemTotalPrice, switchItemMode,
+        getCategoryTotal, getCategoryPrice, addSubItem, removeSubItem,
+        toggleAllCategories, saveAsUniversalDefault, loadUniversalDefault,
+        startNewProject, saveCurrentQuoteToHistory, restoreQuoteFromHistory,
+        deleteHistoryItem, clearAllHistory, formatNumber,
+        copyWhatsAppQuote, copyHistoryQuoteWhatsApp, copyFullBreakdown
+      };
+    }
+  }).mount('#app');
+</script>
+</body>
+</html>
