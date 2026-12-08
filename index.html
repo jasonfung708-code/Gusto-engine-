@@ -1283,14 +1283,15 @@
           <input
             v-model="cloudRoomInput"
             type="text"
-            :placeholder="t('貼上其他手機的雲端同步碼...', 'Paste Cloud Sync ID from another phone...')"
+            :placeholder="t('貼上其他手機的雲端同步碼或完整網址...', 'Paste Cloud Sync ID or Sync Link...')"
             class="w-full bg-gusto-input border border-gusto-border focus:border-gusto-gold rounded-xl px-3 py-2 text-xs font-mono text-gusto-gold focus:outline-none">
         </div>
         <div class="sm:col-span-7 flex flex-wrap gap-2">
           <button
             @click="connectOrCreateCloudRoom"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gusto-gold hover:bg-gusto-goldLight text-black transition-all">
-            {{ cloudRoomInput && cloudRoomInput.trim() !== cloudRoomId ? t('🔗 連線至此同步碼', 'Connect Room') : (cloudRoomId ? t('🔄 立即雙向同步', 'Sync Now') : t('✨ 建立雲端同步碼', 'Create Sync Room')) }}
+            :disabled="isSyncing"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gusto-gold hover:bg-gusto-goldLight disabled:opacity-50 text-black transition-all">
+            {{ extractRoomId(cloudRoomInput) && extractRoomId(cloudRoomInput) !== cloudRoomId ? t('🔗 連線至此同步碼', 'Connect Room') : (cloudRoomId ? t('🔄 立即雙向同步', 'Sync Now') : t('✨ 建立雲端同步碼', 'Create Sync Room')) }}
           </button>
           <button
             v-if="cloudRoomId"
@@ -1304,6 +1305,31 @@
             class="px-3 py-2 rounded-xl text-xs font-semibold bg-gusto-bg hover:bg-neutral-900 text-neutral-300 border border-gusto-border">
             📋 {{ t('複製同步碼', 'Copy ID') }}
           </button>
+          <button
+            v-if="cloudRoomId"
+            @click="disconnectCloudRoom"
+            class="px-2.5 py-2 rounded-xl text-xs text-neutral-400 hover:text-rose-400 bg-gusto-bg border border-gusto-border"
+            :title="t('解除綁定並重新建立新同步碼', 'Disconnect room')">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Offline / Direct Backup & Restore Fallback Bar -->
+      <div class="pt-2.5 border-t border-gusto-border/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span class="text-neutral-400">
+          {{ t('備用方案（免雲端直接過機）：', 'Direct Transfer Fallback:') }}
+        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            @click="exportBackupJson"
+            class="px-2.5 py-1 rounded-lg bg-gusto-bg hover:bg-neutral-900 text-neutral-200 border border-gusto-border transition-colors">
+            📤 {{ t('下載備份檔 (.json)', 'Export Backup File') }}
+          </button>
+          <label class="px-2.5 py-1 rounded-lg bg-gusto-bg hover:bg-neutral-900 text-gusto-gold border border-gusto-gold/30 cursor-pointer transition-colors">
+            📥 {{ t('匯入備份檔合併紀錄', 'Import & Merge File') }}
+            <input type="file" accept=".json,application/json" @change="importBackupJson" class="hidden">
+          </label>
         </div>
       </div>
       <div v-if="lastSyncTime" class="text-[10px] font-mono text-neutral-500">
@@ -2650,8 +2676,18 @@
         } catch (e) {}
       };
 
-      // Cross-Device Cloud Sync Engine (JSONBlob CORS REST API + Local Merge)
-      const JSONBLOB_API = 'https://jsonblob.com/api/jsonBlob';
+      // Cross-Device Cloud Sync Engine (CORS-safe JSON body endpoints + Direct Backup Fallback)
+      // Uses extendsclass JSON storage (returns ID directly in JSON body, no blocked Location header)
+      const CLOUD_API_BASE = 'https://json.extendsclass.com/bin';
+
+      const extractRoomId = (raw) => {
+        if (!raw) return '';
+        const s = String(raw).trim();
+        const hashMatch = s.match(/sync=([a-zA-Z0-9_-]+)/);
+        if (hashMatch && hashMatch[1]) return hashMatch[1];
+        if (s.includes('/')) return s.split('/').pop().trim();
+        return s;
+      };
 
       const mergeHistoryLists = (localList, remoteList) => {
         const map = new Map();
@@ -2668,15 +2704,16 @@
       };
 
       const pushToCloud = async (notify = true) => {
-        if (!cloudRoomId.value) return;
+        const roomId = extractRoomId(cloudRoomId.value);
+        if (!roomId) return false;
         isSyncing.value = true;
         try {
-          // First fetch remote to merge so another phone's recent save is never overwritten
+          // 1. Fetch remote first to merge records across phones safely
           let mergedHistory = [...quoteHistory.value];
           try {
-            const getRes = await fetch(`${JSONBLOB_API}/${encodeURIComponent(cloudRoomId.value)}`, {
+            const getRes = await fetch(`${CLOUD_API_BASE}/${encodeURIComponent(roomId)}`, {
               method: 'GET',
-              headers: { 'Accept': 'application/json' }
+              cache: 'no-store'
             });
             if (getRes.ok) {
               const remoteData = await getRes.json();
@@ -2688,42 +2725,44 @@
             }
           } catch (e) {}
 
+          // 2. Write merged state back to cloud
           const payload = {
+            app: 'GUSTO_CATERING_PRO',
             updatedAt: new Date().toISOString(),
             sender: sender.value,
             quoteHistory: mergedHistory
           };
-          const putRes = await fetch(`${JSONBLOB_API}/${encodeURIComponent(cloudRoomId.value)}`, {
+          const putRes = await fetch(`${CLOUD_API_BASE}/${encodeURIComponent(roomId)}`, {
             method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
-          if (putRes.ok) {
-            lastSyncTime.value = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            if (notify) showToast(t('☁️ 已同步至雲端，其他手機可即時查看！', '☁️ Synced to cloud!'));
-          }
+          if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
+
+          lastSyncTime.value = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (notify) showToast(t('☁️ 已同步至雲端，其他手機可即時查看！', '☁️ Synced to cloud!'));
+          return true;
         } catch (err) {
-          if (notify) showToast(t('雲端同步連線失敗，資料已安全儲存在本機', 'Cloud offline, saved locally'));
+          console.error('Cloud push error:', err);
+          if (notify) showToast(t('雲端連線逾時，資料已安全儲存在本機（可用下方備份檔過機）', 'Cloud timeout, saved locally'));
+          return false;
         } finally {
           isSyncing.value = false;
         }
       };
 
       const pullFromCloud = async (roomIdToUse, notify = true) => {
-        const targetId = (roomIdToUse || cloudRoomId.value || '').trim();
+        const targetId = extractRoomId(roomIdToUse || cloudRoomId.value);
         if (!targetId) return false;
         isSyncing.value = true;
         try {
-          const res = await fetch(`${JSONBLOB_API}/${encodeURIComponent(targetId)}`, {
+          const res = await fetch(`${CLOUD_API_BASE}/${encodeURIComponent(targetId)}`, {
             method: 'GET',
-            headers: { 'Accept': 'application/json' }
+            cache: 'no-store'
           });
-          if (!res.ok) throw new Error('Room not found');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const remoteData = await res.json();
-          if (remoteData) {
+          if (remoteData && typeof remoteData === 'object') {
             if (Array.isArray(remoteData.quoteHistory)) {
               const merged = mergeHistoryLists(quoteHistory.value, remoteData.quoteHistory);
               quoteHistory.value = merged;
@@ -2737,20 +2776,23 @@
             cloudRoomInput.value = targetId;
             localStorage.setItem(STORAGE_CLOUD_ROOM, targetId);
             lastSyncTime.value = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            if (notify) showToast(t(`☁️ 已成功從雲端載入 ${quoteHistory.value.length} 筆報價紀錄！`, `☁️ Loaded ${quoteHistory.value.length} synced quotes!`));
+            if (notify) showToast(t(`☁️ 已成功連線並同步 ${quoteHistory.value.length} 筆紀錄！`, `☁️ Connected & synced ${quoteHistory.value.length} quotes!`));
             return true;
           }
+          throw new Error('Empty payload');
         } catch (err) {
-          if (notify) showToast(t('找不到此雲端同步碼，請檢查是否輸入正確', 'Invalid Cloud Sync ID'));
+          console.error('Cloud pull error:', err);
+          if (notify) showToast(t('找不到此雲端同步碼或網絡受阻，請檢查同步碼', 'Invalid Cloud Sync ID or network error'));
+          return false;
         } finally {
           isSyncing.value = false;
         }
-        return false;
       };
 
       const connectOrCreateCloudRoom = async () => {
-        const inputId = (cloudRoomInput.value || '').trim();
-        // Case 1: User pasted a different room ID from another phone -> Pull & link
+        const inputId = extractRoomId(cloudRoomInput.value);
+
+        // Case 1: User pasted a different room ID or link from another phone -> Pull & link
         if (inputId && inputId !== cloudRoomId.value) {
           const ok = await pullFromCloud(inputId, true);
           if (ok) {
@@ -2758,43 +2800,107 @@
           }
           return;
         }
+
         // Case 2: Already connected -> Bi-directional sync now
         if (cloudRoomId.value) {
           await pullFromCloud(cloudRoomId.value, false);
           await pushToCloud(true);
           return;
         }
-        // Case 3: Create brand new cloud sync room
+
+        // Case 3: Create brand new cloud sync room (ID returned directly in JSON response body)
         isSyncing.value = true;
         try {
-          const res = await fetch(JSONBLOB_API, {
+          const res = await fetch(CLOUD_API_BASE, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+              app: 'GUSTO_CATERING_PRO',
               updatedAt: new Date().toISOString(),
               sender: sender.value,
               quoteHistory: quoteHistory.value
             })
           });
-          const loc = res.headers.get('Location') || res.headers.get('X-jsonblob') || '';
-          const newId = loc.split('/').pop();
-          if (newId) {
-            cloudRoomId.value = newId;
-            cloudRoomInput.value = newId;
-            localStorage.setItem(STORAGE_CLOUD_ROOM, newId);
-            lastSyncTime.value = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            showToast(t('✨ 已建立專屬雲端同步碼！請複製連結到其他手機開啟', '✨ Cloud Sync Room created!'));
-          } else {
-            throw new Error('No room ID returned');
-          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const newId = data && (data.id || (data.uri && data.uri.split('/').pop()));
+          if (!newId) throw new Error('Missing room id in JSON response');
+
+          cloudRoomId.value = String(newId);
+          cloudRoomInput.value = String(newId);
+          localStorage.setItem(STORAGE_CLOUD_ROOM, String(newId));
+          lastSyncTime.value = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          showToast(t('✨ 已建立雲端同步碼！請複製連結或同步碼到其他手機', '✨ Cloud Sync Room created!'));
         } catch (err) {
-          showToast(t('建立雲端同步失敗，請稍後再試', 'Failed to create cloud room'));
+          console.error('Create cloud room error:', err);
+          showToast(t('建立雲端失敗（可能受網絡限制），可使用下方「下載備份檔」直接過機', 'Cloud unavailable, use Backup File below'));
         } finally {
           isSyncing.value = false;
         }
+      };
+
+      const disconnectCloudRoom = () => {
+        cloudRoomId.value = '';
+        cloudRoomInput.value = '';
+        lastSyncTime.value = '';
+        try { localStorage.removeItem(STORAGE_CLOUD_ROOM); } catch (e) {}
+        showToast(t('已解除雲端房間綁定', 'Disconnected from cloud room'));
+      };
+
+      // Direct Offline JSON Backup & Merge (Zero-server fallback between devices)
+      const exportBackupJson = () => {
+        try {
+          const backupObj = {
+            app: 'GUSTO_CATERING_BACKUP',
+            exportedAt: new Date().toISOString(),
+            sender: sender.value,
+            quoteHistory: quoteHistory.value
+          };
+          const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateTag = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `GUSTO_Backup_${dateTag}.json`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 200);
+          showToast(t('📤 已下載備份檔！傳送到另一部手機匯入即可合併紀錄', '📤 Backup file exported!'));
+        } catch (e) {
+          showToast(t('匯出失敗', 'Export failed'));
+        }
+      };
+
+      const importBackupJson = (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (parsed && Array.isArray(parsed.quoteHistory)) {
+              const merged = mergeHistoryLists(quoteHistory.value, parsed.quoteHistory);
+              quoteHistory.value = merged;
+              localStorage.setItem(STORAGE_HISTORY, JSON.stringify(merged));
+            }
+            if (parsed && parsed.sender && parsed.sender.name) {
+              sender.value = { ...defaultSenderState(), ...parsed.sender };
+              localStorage.setItem(STORAGE_SENDER, JSON.stringify(sender.value));
+            }
+            showToast(t(`📥 已成功匯入並合併共 ${quoteHistory.value.length} 筆紀錄！`, `📥 Merged ${quoteHistory.value.length} quotes!`));
+            if (cloudRoomId.value) {
+              await pushToCloud(false);
+            }
+          } catch (err) {
+            showToast(t('備份檔格式不正確，請選擇 GUSTO 匯出的 .json 檔案', 'Invalid backup file'));
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsText(file);
       };
 
       const copyCloudSyncLink = () => {
@@ -2876,7 +2982,7 @@
         showToast(t('已刪除紀錄', 'Deleted'));
         if (cloudRoomId.value) {
           try {
-            await fetch(`${JSONBLOB_API}/${encodeURIComponent(cloudRoomId.value)}`, {
+            await fetch(`${CLOUD_API_BASE}/${encodeURIComponent(cloudRoomId.value)}`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
               body: JSON.stringify({ updatedAt: new Date().toISOString(), sender: sender.value, quoteHistory: quoteHistory.value })
@@ -2891,7 +2997,7 @@
         showToast(t('已清空紀錄', 'Cleared'));
         if (cloudRoomId.value) {
           try {
-            await fetch(`${JSONBLOB_API}/${encodeURIComponent(cloudRoomId.value)}`, {
+            await fetch(`${CLOUD_API_BASE}/${encodeURIComponent(cloudRoomId.value)}`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
               body: JSON.stringify({ updatedAt: new Date().toISOString(), sender: sender.value, quoteHistory: [] })
@@ -3048,7 +3154,8 @@ ${bevLines ? '\n*BEVERAGES:*\n' + bevLines + '\n' : ''}
       return {
         lang, toggleLang, t, currentTab, isPdfEditable, todayFormatted,
         sender, saveSenderAsDefault, cloudRoomId, cloudRoomInput, isSyncing, lastSyncTime,
-        connectOrCreateCloudRoom, copyCloudSyncLink, copyCloudRoomId,
+        extractRoomId, connectOrCreateCloudRoom, copyCloudSyncLink, copyCloudRoomId,
+        disconnectCloudRoom, exportBackupJson, importBackupJson,
         project, refreshEventCode, getFormatLabel, getFormatLabelEn, toEnglishQuoteText, getCategorySubitems,
         triggerPrint, exportToWord, exportHistoryItemWord,
         invoice, isInvoiceEditorOpen, invoiceSubtotal, formatCurrency,
